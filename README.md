@@ -30,7 +30,7 @@ npm run build
 
 ## Batas versi development ini
 
-Ini implementasi awal siklus operasional, bukan seluruh backlog PLAN.md. Akun masih dibuat melalui Dashboard Supabase. Fitur berikut belum tersedia: editor profil/toko dan penonaktifan toko dalam UI, harga khusus per toko, koreksi/reversal transaksi final, nota kredit, unggah foto, saldo awal kas salesman, pemulihan karantina, pembatalan transfer stok, reorder rute yang sudah dibuat, reminder otomatis, backup scheduler, dan offline draft persisten. Jangan mengedit saldo final langsung untuk mengakali fitur koreksi yang belum ada.
+Ini implementasi awal siklus operasional, bukan seluruh backlog PLAN.md. Fitur berikut belum tersedia: editor profil/toko dan penonaktifan toko dalam UI, harga khusus per toko, koreksi/reversal transaksi final, nota kredit, unggah foto, saldo awal kas salesman, pemulihan karantina, pembatalan transfer stok, reminder otomatis, backup scheduler, dan offline draft persisten. Jangan mengedit saldo final langsung untuk mengakali fitur koreksi yang belum ada.
 
 Riwayat saat ini dimuat bertahap dalam batch API 500 baris lalu ditampilkan di klien; cocok untuk development/dataset kecil. Pagination server pada layar, filter tanggal laporan dan agregasi dashboard diperlukan sebelum volume besar. Zona tanggal kedaluwarsa mengikuti database, tampilan tanggal mengikuti perangkat; timezone usaha terpusat perlu ditambahkan sebelum go-live lintas zona.
 
@@ -48,3 +48,14 @@ Tidak ada kunci sesi kunjungan panjang; konflik dijaga oleh lock transaksi dan v
 ## Keamanan
 
 Frontend hanya memuat URL dan publishable key. Semua tabel memakai RLS dan direct write diblokir; mutasi melalui RPC berotorisasi. Hak owner tidak berasal dari metadata yang bisa diedit pengguna. Koreksi dan administrasi database hanya melalui operator tepercaya sampai UI koreksi dibuat. Jangan mengirim kredensial privat ke Git.
+
+
+## Pembaruan operasional
+
+- Default rute Senin–Sabtu per salesman, drag handle mendukung sentuh/mouse dan keyboard, tombol naik/turun sebagai alternatif. Owner dapat melihat rute seluruh salesman lewat filter.
+- Target per toko/produk; rekomendasi pengiriman dihitung dari rute hari terpilih, kekurangan setiap toko, stok bawaan, dan transit. Target hilang ditandai; pengiriman kurang tetap diterima.
+- Laporan awal/akhir kerja per lot dengan selisih fisik, arus masuk/keluar selama sesi, dan CSV ringkas.
+- Tambahan stok gudang dengan alasan serta pengiriman/penerimaan tetap memakai jurnal atomik.
+- Akun salesman dibuat owner melalui endpoint server Vercel. Membutuhkan secret Supabase server pada environment; public key tidak cukup. Lihat SETUP.md untuk migrasi 002 dan aktivasi endpoint.
+
+Rute mingguan baru tidak menghapus rute bertanggal lama. Template default tidak menyimpan status selesai lintas minggu; transaksi kunjungan tetap memiliki tanggal aktual. Perubahan template memakai versi untuk menolak penyimpanan dari layar basi.
