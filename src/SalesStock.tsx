@@ -10,7 +10,7 @@ type Props={data:Data;uid:string;act:(action:string,payload:any,id?:string)=>Pro
 type Screen='overview'|'receive'|'start'|'closing';
 const groups=[
  {prefix:'user:',title:'Sisa belum dititipkan',hint:'Barang dari gudang yang masih Anda bawa.'},
- {prefix:'return_good:',title:'Retur baik dari toko',hint:'Barang baik yang Anda ambil kembali dari toko.'},
+ {prefix:'return_good:',title:'Retur dari toko',hint:'Barang yang Anda ambil kembali dari toko.'},
  {prefix:'return_bad:',title:'Retur rusak / kedaluwarsa',hint:'Barang rusak atau kedaluwarsa yang diambil dari toko.'},
 ];
 const stamp=(s:string)=>new Date(s).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
