@@ -1,0 +1,2 @@
+import {it,expect} from 'vitest';import {readFileSync,readdirSync} from 'node:fs';import {join} from 'node:path';
+it('application source is valid UTF-8 and has no known mojibake sequences',()=>{const walk=(dir:string):string[]=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(join(dir,e.name)):[join(dir,e.name)]);for(const file of [...walk('src'),'index.html']){const raw=readFileSync(file);const text=new TextDecoder('utf-8',{fatal:true}).decode(raw);expect(text,file).not.toMatch(/\uFFFD|\u00C2\u00B7|\u00E2\u02DC\u20AC|\u00E2\u20AC/)} });

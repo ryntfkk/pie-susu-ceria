@@ -59,3 +59,8 @@ Frontend hanya memuat URL dan publishable key. Semua tabel memakai RLS dan direc
 - Akun salesman dibuat owner melalui endpoint server Vercel. Membutuhkan secret Supabase server pada environment; public key tidak cukup. Lihat SETUP.md untuk migrasi 002 dan aktivasi endpoint.
 
 Rute mingguan baru tidak menghapus rute bertanggal lama. Template default tidak menyimpan status selesai lintas minggu; transaksi kunjungan tetap memiliki tanggal aktual. Perubahan template memakai versi untuk menolak penyimpanan dari layar basi.
+
+
+## Toko baru dan titipan pertama
+
+Membuat toko menghasilkan identitas toko dan penugasan pembuat, tanpa stok atau penjualan. Setelah tersimpan, detail toko menawarkan Titip stok pertama. Pengiriman tersebut memindahkan stok bawaan ke lokasi toko dengan batch dan harga tetap terlacak, mencatat kunjungan bernilai nol, dan tidak membuat tagihan. Penjualan baru muncul dari selisih hitung pada kunjungan berikutnya. Saldo awal migrasi hanya untuk membawa catatan historis ke aplikasi, bukan untuk menyerahkan barang baru.
