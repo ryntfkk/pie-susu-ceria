@@ -1,4 +1,0 @@
-import {it,expect} from 'vitest';import {seedRecipe,recipeCost,addDays} from '../src/recipe';
-it('matches spreadsheet SKM and Dairy Champ costs with vanilla conversion',()=>{expect(recipeCost(seedRecipe).total).toBeCloseTo(19501.6666667);expect(recipeCost(seedRecipe).unit).toBeCloseTo(780.0666667);expect(recipeCost({...seedRecipe,milk:'Dairy Champ'}).unit).toBeCloseTo(751.2666667);expect(recipeCost({...seedRecipe,yield:27}).unit).toBeCloseTo(722.2839506)});
-it('rejects invalid recipe denominators',()=>{expect(()=>recipeCost({...seedRecipe,yield:0})).toThrow();expect(()=>recipeCost({...seedRecipe,skmPack:0})).toThrow()});
-it('adds seven calendar days across month and year boundaries',()=>{expect(addDays('2026-11-29',7)).toBe('2026-12-06');expect(addDays('2026-12-28',7)).toBe('2027-01-04')});

@@ -117,8 +117,10 @@ Setelah migrasi 003 dan 004, jalankan `supabase/migrations/202611290005_optional
 
 Form mobile menggunakan satu area scroll, dengan halaman belakang terkunci dan tombol simpan beserta pesan validasi tetap terlihat saat menggulir form. Peta tidak menangkap gerakan scroll secara default; tekan **Atur titik di peta**, pilih/geser pin, lalu **Selesai atur titik**. Detail opsional dapat dibuka jika diperlukan. Foto yang tidak valid bisa dihapus dari pilihan agar toko tetap dapat disimpan tanpa foto.
 
-## Resep & HPP produksi
+## Stok sederhana dan HPP manual
 
-Jalankan `supabase/migrations/202611290006_product_recipes.sql` setelah migrasi sebelumnya. Owner membuka Pengaturan → Resep & HPP, pilih setiap produk, sesuaikan data awal Excel v2, lalu Simpan resep produk. Data awal: 25 pcs/adonan, SKM; tersedia Dairy Champ Rp33.000/kg dengan penggantian 4 × 40 g. Takaran kemasan tetap 25 pcs sesuai file dan harus disesuaikan bila hasil berubah. Gas/listrik dan tenaga kerja masih nol. Resep tersimpan privat hanya untuk owner, terpisah per produk, dengan pemeriksaan versi untuk mencegah penimpaan edit bersamaan.
+Jalankan `supabase/migrations/202611290007_simple_inventory.sql` setelah migrasi 001–005. Migrasi 006 resep tidak diperlukan; bila sudah dijalankan, data resep disimpan sebagai arsip dan akses fungsi editnya dinonaktifkan. Menu resep dan produksi dihapus.
 
-Catat hasil produksi memilih produk aktif pertama; tanggal produksi hari ini; kedaluwarsa +7 hari kalender, mengikuti perubahan tanggal produksi dan masih bisa diedit. HPP otomatis dari resep tersimpan, dibulatkan ke atas ke rupiah penuh karena jurnal biaya memakai rupiah bulat. Jumlah produksi adalah jumlah hasil aktual; HPP mengikuti hasil standar per adonan di resep. Perubahan resep hanya memengaruhi batch berikutnya. Default kedaluwarsa adalah nilai form yang dapat diubah, bukan hasil pengujian umur simpan.
+Owner menambah produk dengan nama, harga jual, dan HPP manual per pcs. Untuk produk lama, isi HPP melalui Pengaturan → Kelola data usaha → Produk → Edit. Stok masuk memakai HPP produk saat transaksi dicatat, sehingga perubahan HPP produk tidak mengubah catatan lama. HPP hanya dapat dibaca owner. Tidak ada impor HPP otomatis dari resep lama.
+
+Menu Stok masuk & keluar → Stok masuk: pilih produk, jumlah, tanggal masuk dan kedaluwarsa. Nomor penerimaan dibuat otomatis; sistem tetap menyimpan lot untuk tanggal kedaluwarsa dan perpindahan stok. Pengiriman ke salesman, titipan toko, retur, kunjungan, dan laporan tetap berjalan seperti sebelumnya.

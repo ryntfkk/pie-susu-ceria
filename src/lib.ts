@@ -3,7 +3,7 @@ export const configured=!!(import.meta.env.VITE_SUPABASE_URL && import.meta.env.
 export const db=configured?createClient(import.meta.env.VITE_SUPABASE_URL,import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY):null;
 export type Row={id:string;[key:string]:any};
 export type Data=Record<string,Row[]>;
-export const tables=['profiles','stores','store_assignments','products','batches','batch_costs','stock','visits','invoices','payments','handovers','routes','route_stops','audit_log','stock_events','weekly_routes','weekly_stops','store_targets','work_days'];
+export const tables=['profiles','stores','store_assignments','products','batches','batch_costs','product_costs','stock','visits','invoices','payments','handovers','routes','route_stops','audit_log','stock_events','weekly_routes','weekly_stops','store_targets','work_days'];
 export const empty=():Data=>Object.fromEntries(tables.map(t=>[t,[]]));
 export const rupiah=(n:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n);
 export const today=()=>new Date().toLocaleDateString('en-CA');
