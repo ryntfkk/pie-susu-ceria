@@ -1,6 +1,6 @@
 # Ceria · Cerita Rasa
 
-Web operasional Pie Susu Ceria. React + TypeScript + Vite, Supabase PostgreSQL/Auth, deployment Vercel. Tampilan responsif berbahasa Indonesia dengan mode contoh yang jelas terpisah dari data akun.
+Web operasional Pie Susu Ceria. React + TypeScript + Vite, Supabase PostgreSQL/Auth, deployment Vercel. Tampilan responsif berbahasa Indonesia tanpa akses demo di halaman login.
 
 ## Mulai
 
@@ -64,3 +64,8 @@ Rute mingguan baru tidak menghapus rute bertanggal lama. Template default tidak 
 ## Toko baru dan titipan pertama
 
 Membuat toko menghasilkan identitas toko dan penugasan pembuat, tanpa stok atau penjualan. Setelah tersimpan, detail toko menawarkan Titip stok pertama. Pengiriman tersebut memindahkan stok bawaan ke lokasi toko dengan batch dan harga tetap terlacak, mencatat kunjungan bernilai nol, dan tidak membuat tagihan. Penjualan baru muncul dari selisih hitung pada kunjungan berikutnya. Saldo awal migrasi hanya untuk membawa catatan historis ke aplikasi, bukan untuk menyerahkan barang baru.
+
+
+## Pembaruan foto toko dan peran
+
+Foto toko privat, GPS saat diminta, pin koordinat interaktif Leaflet/OpenStreetMap, serta editor toko tersedia setelah migrasi 003. Migrasi 004 menyediakan manajemen master dan koreksi stok owner. Halaman salesman dipisah menjadi alur kerja harian. Refresh token tidak lagi mengosongkan profil, dan akun tanpa profil tidak diasumsikan salesman. Lihat SETUP.md untuk batas fitur dan urutan migrasi. Semua kode di src dibaca/ditulis UTF-8.

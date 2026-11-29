@@ -1,0 +1,2 @@
+import {it,expect} from 'vitest';import {coordinate} from '../src/storeMedia';
+it('rejects absent, partial, infinite and out-of-range coordinates but accepts equator',()=>{expect(coordinate('',0)).toBeNull();expect(coordinate(null,100)).toBeNull();expect(coordinate(90.01,10)).toBeNull();expect(coordinate(20,181)).toBeNull();expect(coordinate(Infinity,10)).toBeNull();expect(coordinate(0,0)).toEqual({lat:0,lng:0});expect(coordinate('-6.2','106.8')).toEqual({lat:-6.2,lng:106.8})});

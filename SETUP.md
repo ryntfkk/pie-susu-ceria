@@ -92,3 +92,21 @@ Database password yang pernah dibagikan di chat sebaiknya diganti lewat Dashboar
 Tanggal kerja memakai WIB (Asia/Jakarta) secara konsisten di server dan UI. Jika operasional memakai zona lain, sesuaikan konfigurasi tanggal sebelum digunakan lintas zona. Laporan ringkas menjumlahkan pcs seluruh produk; snapshot hitung tersimpan per lot. Barang kedaluwarsa tidak dihitung sebagai stok layak untuk rekomendasi pengiriman. Stok toko adalah hitung terakhir, sehingga angka kebutuhan merupakan perkiraan, bukan ramalan penjualan real-time.
 
 Endpoint `/api/salespeople` berjalan di Vercel Functions. `npm run dev` Vite saja tidak menjalankan endpoint server ini. Uji pembuatan akun di deployment Vercel development atau Vercel CLI dengan environment pengujian.
+
+
+## Pembaruan foto, peta, sesi, dan pengelolaan owner
+
+Jalankan berurutan pada SQL Editor, sekali per file:
+
+1. `supabase/migrations/202611290003_store_location_photos.sql`
+2. `supabase/migrations/202611290004_owner_management.sql`
+
+Jangan mengulang migrasi 001/002 yang sudah terpasang. Migrasi 003 menambah latitude, longitude, versi detail, path foto dan bucket privat `store-photos` beserta kebijakan akses. Foto hanya dapat dibaca owner atau salesman yang masih ditugaskan; tautan sementara berlaku 120 detik. Foto maksimal 1 MB JPEG setelah diproses dari JPG/PNG/WebP maksimal 10 MB. Pemrosesan canvas mengecilkan sisi terpanjang menjadi 1280 px serta tidak menyalin EXIF. Foto yang diganti tetap tersimpan sebagai versi lama untuk pemulihan; buat kebijakan retensi sebelum volume besar. Upload dan metadata adalah dua langkah; jika foto gagal, form memberitahu data toko sudah tersimpan dan tombol Simpan dapat dicoba kembali tanpa membuat duplikat.
+
+Lokasi toko wajib dipilih pada pembuatan/edit. GPS hanya diminta setelah pengguna menekan Gunakan lokasi saya dan memberi izin browser. Geolocation membutuhkan HTTPS (deployment Vercel) atau localhost. Saat ditolak/gagal, pilih titik pada peta atau isi latitude/longitude. Lokasi perangkat adalah usulan titik, periksa posisi/akurasi sebelum menyimpan. Data toko lama tetap ada dan dapat dilengkapi foto/koordinat. Kolom area dan maps_url lama tidak dihapus secara destruktif, tetapi sudah tidak digunakan UI.
+
+Peta menggunakan Leaflet 1.9.4 dan tile OpenStreetMap dengan attribution terlihat, referer standar browser, caching HTTP normal, tanpa prefetch/offline tile. Tidak perlu API key peta. Server tile publik bersifat best-effort dan mengikuti https://operations.osmfoundation.org/policies/tiles/; bukan kuota tak terbatas/SLA. `VITE_MAP_TILE_URL` opsional dapat mengganti endpoint compatible; sesuaikan attribution jika mengganti penyedia. Koordinat viewport dikirim ke layanan tile ketika peta ditampilkan; foto dan identitas toko tidak dikirim ke layanan peta.
+
+Owner → Pengaturan → Kelola data usaha: edit nama/harga/status produk, nama/status akun, status toko, hapus master toko/produk yang belum dipakai, dan koreksi stok beralasan. Detail toko → Edit foto/lokasi untuk mengubah nama, alamat, PIC, catatan, koordinat dan foto. Penghapusan master dengan histori ditolak; gunakan nonaktif. Harga baru tidak menimpa harga lot titipan lama. Koreksi uang/nota kredit/reversal transaksi final belum tersedia; jangan menghapus jurnal langsung. Akun Authentication tidak dihapus dari menu ini, hanya dinonaktifkan aksesnya.
+
+Halaman salesman kini Hari ini / Toko saya / Stok saya / Rute mingguan / Tagihan & setoran. Tidak ada demo dari halaman login. Refresh token dengan identitas sama mempertahankan profil; pindah akun/logout membuang data dan layar terpilih. Akses tanpa profil aktif berhenti di layar verifikasi, tidak memakai role salesman sebagai default. Refresh saat kembali ke tab memuat ulang izin; database tetap memeriksa akses pada setiap operasi.
