@@ -72,6 +72,14 @@ Foto toko privat, GPS saat diminta, pin koordinat interaktif Leaflet/OpenStreetM
 
 ## Alur barang setelah migrasi 009
 
-Owner **Kirim barang** → salesman **Terima & mulai kerja** → **Kunjungi toko** → **Pulang & serahkan barang** → owner **Periksa & terima**. Menitipkan barang bukan penjualan. Retur baik, retur rusak, dan sisa bawaan tetap terpisah selama dibawa salesman. Laporan pulang yang dikirim menghentikan kunjungan baru; sesi selesai setelah owner menerima dan menyelesaikan selisih. Penerimaan uang tetap terpisah dari penerimaan barang.
+Owner **Kirim barang** → salesman **Terima & mulai kerja** → **Kunjungi toko** → **Buat laporan pulang** → owner **Periksa & terima**. Menitipkan barang bukan penjualan. Retur baik, retur rusak, dan sisa bawaan tetap terpisah selama dibawa salesman. Laporan pulang yang dikirim menghentikan kunjungan baru; sesi selesai setelah owner menerima dan menyelesaikan selisih. Penerimaan uang tetap terpisah dari penerimaan barang.
 
 Pengiriman, sesi kerja, kunjungan, dan pergerakan barang dihubungkan dengan ID; laporan baru tidak menyimpulkan hubungan dari rentang waktu saja. Data `work_days` dan karantina lama tetap dipertahankan sebagai riwayat. Lihat langkah aktivasi dan uji penerimaan di SETUP.md.
+
+## Tampilan operasional
+
+Halaman Toko retail owner memakai tabel dengan pencarian, filter status/salesman, urutan nama/piutang/stok/kunjungan, dan 25 toko per halaman. Detail, edit, dan hapus berada pada setiap baris; aturan penghapusan data bersejarah tetap berlaku. Foto dan peta tersedia di detail toko.
+
+Stok ideal toko adalah patokan perencanaan isi ulang per produk, terpisah dari titipan nyata. Nilai belum diatur berbeda dengan 0; mengubah stok ideal tidak memindahkan barang. Titip stok pertama tetap mencatat perpindahan fisik.
+
+Sales menggunakan menu Barang saya dengan pekerjaan aktif dan riwayat terpisah. Laporan pulang diisi langsung dalam dua langkah: hitung fisik lalu periksa dan kirim. Draft hitungan bertahan saat data disegarkan; perubahan saldo memerlukan pemeriksaan ulang. Pembaruan tampilan ini tidak membutuhkan migrasi setelah 009.
