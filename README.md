@@ -30,11 +30,11 @@ npm run build
 
 ## Batas versi development ini
 
-Ini implementasi awal siklus operasional, bukan seluruh backlog PLAN.md. Fitur berikut belum tersedia: editor profil/toko dan penonaktifan toko dalam UI, harga khusus per toko, koreksi/reversal transaksi final, nota kredit, unggah foto, saldo awal kas salesman, pemulihan karantina, pembatalan transfer stok, reminder otomatis, backup scheduler, dan offline draft persisten. Jangan mengedit saldo final langsung untuk mengakali fitur koreksi yang belum ada.
+Ini implementasi awal siklus operasional, bukan seluruh backlog PLAN.md. Fitur berikut belum tersedia: harga khusus per toko, koreksi/reversal transaksi uang final, nota kredit, saldo awal kas salesman, reminder otomatis, backup scheduler, dan offline draft persisten. Jangan mengedit saldo final langsung untuk mengakali fitur koreksi yang belum ada.
 
-Riwayat saat ini dimuat bertahap dalam batch API 500 baris lalu ditampilkan di klien; cocok untuk development/dataset kecil. Pagination server pada layar, filter tanggal laporan dan agregasi dashboard diperlukan sebelum volume besar. Zona tanggal kedaluwarsa mengikuti database, tampilan tanggal mengikuti perangkat; timezone usaha terpusat perlu ditambahkan sebelum go-live lintas zona.
+Riwayat saat ini dimuat bertahap dalam batch API 500 baris lalu ditampilkan di klien; cocok untuk development/dataset kecil. Pagination server pada layar, filter tanggal laporan dan agregasi dashboard diperlukan sebelum volume besar. Tanggal operasional memakai WIB. Stok yang kedaluwarsa tidak boleh dititipkan atau dipulihkan menjadi stok jual.
 
-Tidak ada kunci sesi kunjungan panjang; konflik dijaga oleh lock transaksi dan versi saldo, sehingga draft kunjungan kedua yang basi ditolak. Penjualan per hari berarti tanggal dilaporkan, bukan tanggal transaksi kasir retail. Semua retur masuk karantina. HPP tidak pernah dikirim ke akun salesman.
+Tidak ada kunci sesi kunjungan panjang; konflik dijaga oleh lock transaksi dan versi saldo, sehingga draft kunjungan kedua yang basi ditolak. Penjualan per hari berarti tanggal dilaporkan, bukan tanggal transaksi kasir retail. Retur baru dari toko dicatat sebagai barang yang dibawa salesman, terpisah antara retur baik dan rusak. Setelah owner menerima barang pulang, retur masuk pemeriksaan; sisa bawaan yang diterima layak jual dapat kembali ke gudang. HPP tidak pernah dikirim ke akun salesman.
 
 ## Struktur
 
@@ -47,7 +47,7 @@ Tidak ada kunci sesi kunjungan panjang; konflik dijaga oleh lock transaksi dan v
 
 ## Keamanan
 
-Frontend hanya memuat URL dan publishable key. Semua tabel memakai RLS dan direct write diblokir; mutasi melalui RPC berotorisasi. Hak owner tidak berasal dari metadata yang bisa diedit pengguna. Koreksi dan administrasi database hanya melalui operator tepercaya sampai UI koreksi dibuat. Jangan mengirim kredensial privat ke Git.
+Frontend hanya memuat URL dan publishable key. Semua tabel memakai RLS dan direct write diblokir; mutasi melalui RPC berotorisasi. Hak owner tidak berasal dari metadata yang bisa diedit pengguna. Koreksi saldo gudang/toko tersedia untuk owner. Bawaan salesman diselesaikan lewat serah-terima dan rekonsiliasi agar laporan harian tidak berubah diam-diam. Jangan mengirim kredensial privat ke Git.
 
 
 ## Pembaruan operasional
@@ -69,3 +69,9 @@ Membuat toko menghasilkan identitas toko dan penugasan pembuat, tanpa stok atau 
 ## Pembaruan foto toko dan peran
 
 Foto toko privat, GPS saat diminta, pin koordinat interaktif Leaflet/OpenStreetMap, serta editor toko tersedia setelah migrasi 003. Migrasi 004 menyediakan manajemen master dan koreksi stok owner. Halaman salesman dipisah menjadi alur kerja harian. Refresh token tidak lagi mengosongkan profil, dan akun tanpa profil tidak diasumsikan salesman. Lihat SETUP.md untuk batas fitur dan urutan migrasi. Semua kode di src dibaca/ditulis UTF-8.
+
+## Alur barang setelah migrasi 009
+
+Owner **Kirim barang** → salesman **Terima & mulai kerja** → **Kunjungi toko** → **Pulang & serahkan barang** → owner **Periksa & terima**. Menitipkan barang bukan penjualan. Retur baik, retur rusak, dan sisa bawaan tetap terpisah selama dibawa salesman. Laporan pulang yang dikirim menghentikan kunjungan baru; sesi selesai setelah owner menerima dan menyelesaikan selisih. Penerimaan uang tetap terpisah dari penerimaan barang.
+
+Pengiriman, sesi kerja, kunjungan, dan pergerakan barang dihubungkan dengan ID; laporan baru tidak menyimpulkan hubungan dari rentang waktu saja. Data `work_days` dan karantina lama tetap dipertahankan sebagai riwayat. Lihat langkah aktivasi dan uji penerimaan di SETUP.md.
