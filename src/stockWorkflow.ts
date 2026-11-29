@@ -1,6 +1,6 @@
 import type {Data,Row} from './lib';
 export const runStatus=(status:string)=>({working:'Bekerja',submitted:'Menunggu pemeriksaan owner',closed:'Selesai'} as Record<string,string>)[status]||status;
-export const custodyCategory=(location:string)=>location.startsWith('return_good:')?'Retur toko — perlu diperiksa':location.startsWith('return_bad:')?'Retur rusak / kedaluwarsa':'Sisa bawaan belum dititipkan';
+export const custodyCategory=(location:string)=>location.startsWith('return_')?'Retur':'Sisa bawaan baru';
 export const ownStock=(data:Data,uid:string)=>data.stock.filter(s=>s.qty>0&&['user:','return_good:','return_bad:'].some(prefix=>s.location===prefix+uid));
 export const activeRun=(data:Data,uid:string)=>(data.stock_runs||[]).find(r=>r.actor_id===uid&&r.status!=='closed');
 export const productName=(data:Data,batch:string)=>data.products.find(p=>p.id===data.batches.find(b=>b.id===batch)?.product_id)?.name||'Produk';

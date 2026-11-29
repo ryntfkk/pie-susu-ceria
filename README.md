@@ -83,3 +83,7 @@ Halaman Toko retail owner memakai tabel dengan pencarian, filter status/salesman
 Stok ideal toko adalah patokan perencanaan isi ulang per produk, terpisah dari titipan nyata. Nilai belum diatur berbeda dengan 0; mengubah stok ideal tidak memindahkan barang. Titip stok pertama tetap mencatat perpindahan fisik.
 
 Sales menggunakan menu Barang saya dengan pekerjaan aktif dan riwayat terpisah. Laporan pulang diisi langsung dalam dua langkah: hitung fisik lalu periksa dan kirim. Draft hitungan bertahan saat data disegarkan; perubahan saldo memerlukan pemeriksaan ulang. Pembaruan tampilan ini tidak membutuhkan migrasi setelah 009.
+
+## Retur usaha Ceria
+
+Retur adalah titipan sebelumnya yang tidak laku dan diambil kembali dari toko. UI hanya mempunyai satu kategori Retur. Sisa bawaan baru adalah barang dari gudang yang belum dititipkan, terpisah dari retur. Penyimpanan historis dua lokasi retur tetap dibaca dan dijumlahkan; transaksi baru memakai jalur retur untuk pemeriksaan owner. Data historis kerusakan tidak dihapus atau diubah menjadi barang layak jual.
