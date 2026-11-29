@@ -128,3 +128,9 @@ Menu Stok masuk & keluar → Stok masuk: pilih produk, jumlah, tanggal masuk dan
 ## Form toko: foto wajib
 
 Foto berada di paling atas form dan wajib dipilih untuk toko baru. Foto lama tetap memenuhi syarat saat edit. Nama dan koordinat juga wajib; alamat, WhatsApp dan catatan tetap opsional tetapi seluruh kolom langsung terlihat tanpa bagian tersembunyi. Perubahan ini tidak memerlukan migrasi SQL baru.
+
+## Pengelolaan langsung pada halaman data
+
+Jalankan migrasi `202611290008_contextual_management.sql` sesudah 007. Owner mengelola toko langsung dari Toko retail → pilih toko → Kelola toko (Edit, Aktifkan/Nonaktifkan, Hapus). Produk memiliki halaman sendiri untuk tambah, edit harga/HPP/status, dan hapus produk belum terpakai. Halaman Salesman menyediakan tambah akun, edit nama/status; akun bersejarah dinonaktifkan agar transaksi tetap dapat ditelusuri. Koreksi stok berada di halaman Stok masuk & keluar.
+
+Foto tidak lagi menghalangi penghapusan toko yang belum memiliki riwayat/rute/stok. Objek foto lama tetap tersimpan privat sesuai kebijakan retensi; setelah toko dihapus foto hanya dapat diakses owner, bukan salesman. Hapus produk yang belum digunakan juga membersihkan HPP dan arsip resepnya. Migrasi tidak menghapus data secara otomatis.
