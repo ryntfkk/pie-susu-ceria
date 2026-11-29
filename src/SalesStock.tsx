@@ -2,7 +2,7 @@ import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {ArrowLeft,Check,ChevronRight} from 'lucide-react';
 import {Field} from './forms';
 import {type Data,type Row,csv,rupiah} from './lib';
-import {activeRun,cashOutstanding,expiry,ownStock,pendingDispatches,productName,runTotals,sumQty} from './stockWorkflow';
+import {activeRun,cashOutstanding,ownStock,pendingDispatches,productName,runTotals,sumQty} from './stockWorkflow';
 import {returnCounts,returnHasDifference,type ReturnDraft,type ReturnCount} from './salesReturn';
 import './SalesStock.css';
 
@@ -16,9 +16,9 @@ const belongs=(location:string,prefix:string,uid:string)=>prefix==='return_'?['r
 const stamp=(s:string)=>new Date(s).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const category=(location:string)=>groups.find(g=>location.startsWith(g.prefix))?.title||'Barang';
 function Lot({data,line}:{data:Data;line:Row|any}){
- const date=expiry(data,line.batch_id),batch=data.batches.find(b=>b.id===line.batch_id);
- const ambiguous=data.batches.some(b=>b.id!==line.batch_id&&b.product_id===batch?.product_id&&b.expires_on===date);
- return <div className="sales-lot"><b>{productName(data,line.batch_id)}</b><small>Kedaluwarsa {date||'—'} · {rupiah(Number(line.price||0))}/pcs{ambiguous&&<> · lot {String(batch?.code||line.batch_id).slice(-8)}</>}</small></div>;
+ const batch=data.batches.find(b=>b.id===line.batch_id);
+ const ambiguous=data.batches.some(b=>b.id!==line.batch_id&&b.product_id===batch?.product_id);
+ return <div className="sales-lot"><b>{productName(data,line.batch_id)}</b><small>{rupiah(Number(line.price||0))}/pcs{ambiguous&&<> · lot {String(batch?.code||line.batch_id).slice(-8)}</>}</small></div>;
 }
 function StockBreakdown({data,lots}:{data:Data;lots:Row[]}){
  return <section className="sales-box"><h2>Barang yang Anda pegang</h2>{groups.map(g=>{
@@ -74,9 +74,9 @@ function Closing({data,uid,run,lots,act,onBack,onDone}:{data:Data;uid:string;run
   <form onSubmit={submit}>
    {step==='count'?<>
     <p>Isi jumlah sisa bawaan baru dan retur yang dibawa pulang.</p>
-    {groups.map(g=>{const rows=snapshot.filter(s=>belongs(s.location,g.prefix,uid));return rows.length>0&&<section className="sales-box sales-count-group" key={g.prefix}><h3>{g.title}</h3><p>{g.hint}</p>{rows.map(s=>{const input=draft[s.id],qty=input?.qty.trim()!==''?Number(input?.qty):null,diff=qty!==null&&Number.isInteger(qty)?qty-s.qty:null;return <div className="sales-count-item" key={s.id}><div className="sales-line"><Lot data={data} line={s}/><small>Catatan<br/><b>{s.qty} pcs</b></small></div><div className="sales-count-fields"><Field label="Jumlah dibawa pulang"><input aria-label={'Jumlah fisik '+productName(data,s.batch_id)+' '+g.title+' '+expiry(data,s.batch_id)} type="number" min="0" step="1" inputMode="numeric" required value={input?.qty??''} placeholder="Isi jumlah" onChange={e=>edit(s.id,'qty',e.target.value)}/></Field></div>{diff!==null&&diff!==0&&<p className="sales-difference">Selisih {diff>0?'+':''}{diff} pcs dari catatan</p>}</div>})}</section>})}
+    {groups.map(g=>{const rows=snapshot.filter(s=>belongs(s.location,g.prefix,uid));return rows.length>0&&<section className="sales-box sales-count-group" key={g.prefix}><h3>{g.title}</h3><p>{g.hint}</p>{rows.map(s=>{const input=draft[s.id],qty=input?.qty.trim()!==''?Number(input?.qty):null,diff=qty!==null&&Number.isInteger(qty)?qty-s.qty:null;return <div className="sales-count-item" key={s.id}><div className="sales-line"><Lot data={data} line={s}/><small>Catatan<br/><b>{s.qty} pcs</b></small></div><div className="sales-count-fields"><Field label="Jumlah dibawa pulang"><input aria-label={'Jumlah fisik '+productName(data,s.batch_id)+' '+g.title+' '+s.id} type="number" min="0" step="1" inputMode="numeric" required value={input?.qty??''} placeholder="Isi jumlah" onChange={e=>edit(s.id,'qty',e.target.value)}/></Field></div>{diff!==null&&diff!==0&&<p className="sales-difference">Selisih {diff>0?'+':''}{diff} pcs dari catatan</p>}</div>})}</section>})}
     {!snapshot.length&&<div className="sales-box"><h3>Tidak ada sisa menurut catatan</h3><p>Pastikan tidak ada barang yang dibawa pulang sebelum melanjutkan.</p></div>}
-    {zeroLots.length>0&&<details className="sales-found"><summary>Ada barang lain yang ditemukan?</summary><Field label="Pilih barang yang ditemukan"><select value="" onChange={e=>{const s=zeroLots.find(x=>x.id===e.target.value);if(s){setSnapshot(v=>[...v,{...s}]);setDraft(v=>({...v,[s.id]:{qty:'',damaged:'0'}}))}}}><option value="">Pilih barang</option>{zeroLots.map(s=><option key={s.id} value={s.id}>{productName(data,s.batch_id)} · {category(s.location)} · {expiry(data,s.batch_id)} · {rupiah(s.price)} · lot {String(data.batches.find(b=>b.id===s.batch_id)?.code||s.batch_id).slice(-8)}</option>)}</select></Field><small>Hanya untuk barang yang pernah tercatat sebagai bawaan Anda.</small></details>}
+    {zeroLots.length>0&&<details className="sales-found"><summary>Ada barang lain yang ditemukan?</summary><Field label="Pilih barang yang ditemukan"><select value="" onChange={e=>{const s=zeroLots.find(x=>x.id===e.target.value);if(s){setSnapshot(v=>[...v,{...s}]);setDraft(v=>({...v,[s.id]:{qty:'',damaged:'0'}}))}}}><option value="">Pilih barang</option>{zeroLots.map(s=><option key={s.id} value={s.id}>{productName(data,s.batch_id)} · {category(s.location)} · {rupiah(s.price)} · lot {String(data.batches.find(b=>b.id===s.batch_id)?.code||s.batch_id).slice(-8)}</option>)}</select></Field><small>Hanya untuk barang yang pernah tercatat sebagai bawaan Anda.</small></details>}
     <Field label={difference?'Alasan selisih (wajib)':'Catatan (opsional)'}><textarea value={note} onChange={e=>setNote(e.target.value)} required={difference} placeholder={difference?'Contoh: 2 pcs jatuh saat perjalanan':''}/></Field>
    </>:<>
     <section className="sales-box"><h3>Diserahkan kepada owner</h3><div className="sales-total"><strong>{total} pcs</strong></div>{groups.map(g=>{const rows=counted.filter(c=>belongs(snapshot.find(s=>s.id===c.stock_id)?.location||'',g.prefix,uid));return rows.length>0&&<div className="sales-review-group" key={g.prefix}><b>{g.title}</b>{rows.map(c=>{const s=snapshot.find(x=>x.id===c.stock_id)!;return <div className="sales-line" key={c.stock_id}><div><Lot data={data} line={s}/>{c.qty!==c.expected&&<small className="sales-difference">Catatan {c.expected} · selisih {c.qty-c.expected>0?'+':''}{c.qty-c.expected}</small>}</div><span><b>{c.qty} pcs</b></span></div>})}</div>})}{note&&<p><b>Catatan:</b> {note}</p>}</section>

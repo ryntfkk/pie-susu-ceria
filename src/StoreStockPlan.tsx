@@ -14,7 +14,7 @@ export function StoreStockPlan({data,store,act}:Props){
  const selectProduct=(id:string)=>{setProductId(id);setQuantity(String(targets.find(t=>t.product_id===id)?.qty??''));setError('')};
  const startEdit=()=>{selectProduct(products.find(p=>p.active!==false)?.id||products[0]?.id||'');setEditing(true);request.current=null};
  const today=businessDate();
- const remaining=(id:string)=>data.stock.filter(s=>s.location==='store:'+store.id&&s.qty>0&&data.batches.some(b=>b.id===s.batch_id&&b.product_id===id&&b.expires_on>=today)).reduce((n,s)=>n+Number(s.qty),0);
+ const remaining=(id:string)=>data.stock.filter(s=>s.location==='store:'+store.id&&s.qty>0&&data.batches.some(b=>b.id===s.batch_id&&b.product_id===id)).reduce((n,s)=>n+Number(s.qty),0);
  const save=async(e:FormEvent<HTMLFormElement>)=>{
   e.preventDefault();if(busy)return;setError('');
   const qty=Number(quantity);
@@ -30,7 +30,7 @@ export function StoreStockPlan({data,store,act}:Props){
   <div className="section-title"><h2>Stok ideal toko</h2>{!editing&&<button type="button" disabled={!products.length} onClick={startEdit}>Atur stok ideal</button>}</div>
   <p className="stock-plan-intro">Patokan jumlah per produk untuk merencanakan kiriman berikutnya.</p>
   {products.length?<div className="stock-plan-table"><table><thead><tr><th scope="col">Produk</th><th scope="col">Ideal</th><th scope="col">Sisa tercatat</th><th scope="col">Perkiraan tambahan</th></tr></thead><tbody>{products.map(p=>{const target=targets.find(t=>t.product_id===p.id),left=remaining(p.id);return <tr key={p.id}><th scope="row">{p.name}{p.active===false&&<small>Produk nonaktif</small>}</th><td>{target?target.qty:<span className="stock-plan-unset">Belum diatur</span>}</td><td>{left}</td><td>{p.active===false||!target?'—':Math.max(0,Number(target.qty)-left)}</td></tr>})}</tbody></table></div>:<p>Produk belum tersedia. Owner perlu menambahkan produk terlebih dahulu.</p>}
-  {products.length>0&&<p className="stock-plan-note">Jumlah dalam pcs. Sisa memakai catatan toko terakhir dan mengecualikan barang kedaluwarsa.</p>}
+  {products.length>0&&<p className="stock-plan-note">Jumlah dalam pcs. Sisa memakai catatan toko terakhir.</p>}
   {editing&&<form className="stock-plan-editor" onSubmit={save}>
    <div className="stock-plan-fields"><Field label="Produk"><select autoFocus value={productId} required disabled={busy} onChange={e=>selectProduct(e.target.value)}>{products.map(p=><option key={p.id} value={p.id}>{p.name}{p.active===false?' (nonaktif)':''}</option>)}</select></Field><Field label="Jumlah ideal (pcs)"><input value={quantity} type="number" min="0" max="2147483647" step="1" inputMode="numeric" required disabled={busy} placeholder="Belum diatur" onChange={e=>{setQuantity(e.target.value);setError('')}}/></Field></div>
    <p className="stock-plan-note">Isi 0 bila produk tidak direncanakan untuk toko ini. Produk nonaktif tidak masuk perkiraan kiriman.</p>

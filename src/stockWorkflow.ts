@@ -4,7 +4,6 @@ export const custodyCategory=(location:string)=>location.startsWith('return_')?'
 export const ownStock=(data:Data,uid:string)=>data.stock.filter(s=>s.qty>0&&['user:','return_good:','return_bad:'].some(prefix=>s.location===prefix+uid));
 export const activeRun=(data:Data,uid:string)=>(data.stock_runs||[]).find(r=>r.actor_id===uid&&r.status!=='closed');
 export const productName=(data:Data,batch:string)=>data.products.find(p=>p.id===data.batches.find(b=>b.id===batch)?.product_id)?.name||'Produk';
-export const expiry=(data:Data,batch:string)=>data.batches.find(b=>b.id===batch)?.expires_on||'';
 export const pendingDispatches=(data:Data,uid?:string)=>(data.stock_dispatches||[]).filter(d=>d.status==='pending'&&(!uid||d.actor_id===uid));
 export const sumQty=(rows:any[],key='qty')=>(rows||[]).reduce((n,r)=>n+Number(r[key]||0),0);
 export const cashOutstanding=(data:Data,uid:string)=>data.payments.filter(p=>p.actor_id===uid&&p.method==='cash'&&p.confirmed).reduce((n,p)=>n+Number(p.amount)-Number(p.handed),0);

@@ -7,7 +7,7 @@ export function requirements(data:Data,actor:string,weekday:number){
  const storeIds=[...new Set((data.weekly_stops||[]).filter(s=>s.route_id===route?.id&&assigned.has(s.store_id)&&data.stores.some(t=>t.id===s.store_id&&t.active)).map(s=>s.store_id))];
  const date=businessDate();
  return data.products.filter(p=>p.active!==false).map(p=>{
-  const lots=data.stock.filter(s=>{const b=data.batches.find(b=>b.id===s.batch_id);return b?.product_id===p.id&&b.expires_on>=date});
+  const lots=data.stock.filter(s=>{const b=data.batches.find(b=>b.id===s.batch_id);return b?.product_id===p.id});
   let target=0,remaining=0,refill=0,missing=0;
   for(const id of storeIds){const t=data.store_targets?.find(t=>t.store_id===id&&t.product_id===p.id);if(!t){missing++;continue}const qty=lots.filter(s=>s.location==='store:'+id).reduce((n,s)=>n+s.qty,0);target+=t.qty;remaining+=qty;refill+=Math.max(0,t.qty-qty)}
   const carried=lots.filter(s=>s.location==='user:'+actor).reduce((n,s)=>n+s.qty,0),transit=lots.filter(s=>s.location==='transit:'+actor).reduce((n,s)=>n+s.qty,0);

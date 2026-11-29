@@ -157,3 +157,7 @@ Temuan barang pada lot yang saldonya nol dapat dimasukkan lewat **Ada barang lai
 Tidak ada migrasi SQL tambahan setelah 009. Muat ulang web untuk memakai halaman baru. Owner membuka Toko retail sebagai tabel, lalu memakai Detail/Edit/Hapus pada baris toko. Stok ideal toko di detail adalah rencana kiriman per produk, bukan transaksi titipan; ideal 30 dan sisa layak 10 menghasilkan perkiraan tambahan 20.
 
 Sales membuka Barang saya: terima kiriman jika ada, lalu Buat laporan pulang saat selesai bekerja. Isi jumlah fisik dan bagian yang rusak per jenis barang, tekan Periksa hitungan, kemudian Kirim laporan pulang. Angka fisik tidak disalin otomatis dari catatan. Riwayat selesai berada di tab Riwayat. Setoran uang tetap melalui menu setoran.
+
+## Penghapusan sistem kedaluwarsa (010)
+
+Jalankan `supabase/migrations/202611300010_remove_expiry.sql` sekali setelah 009, kemudian refresh web. Tanggal kedaluwarsa tidak diisi untuk stok baru dan tidak lagi membatasi pengiriman, titipan, atau penerimaan stok. Tanggal lama tetap tersimpan sebagai arsip tanpa digunakan dalam aplikasi. Riwayat transaksi, stok, piutang, dan retur tidak dihapus. Migrasi wajib agar form stok masuk baru diterima backend. Retur adalah titipan sebelumnya yang tidak laku; barang baru yang belum dititipkan tetap terpisah.

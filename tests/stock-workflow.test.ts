@@ -87,3 +87,21 @@ it('upgrade wraps transit without moving balances and carries historical stock i
  expect((await rows('select * from stock_runs where id=$1',[run.id]))[0].opening[0].qty).toBe(10);expect((await rows('select * from work_days where actor_id=$1',[legacy]))).toHaveLength(1);
  expect((await rows('select sum(qty)::int qty from stock where batch_id=$1',[legacyBatch]))[0].qty).toBe(10);
 });
+
+it('migration 010 removes expiry gates while keeping stock, history and return custody',async()=>{
+ await db.exec('reset role');
+ await db.exec(readFileSync('supabase/migrations/202611300010_remove_expiry.sql','utf8').replace(/^begin;/,'').replace(/commit;\s*$/,''));
+ await db.query('update batches set produced_on=$1,expires_on=$2 where id=$3',['2020-01-01','2020-01-08',warehouse.batch_id]);
+ await login(owner);
+ const incoming=await rpc('inventory_manage','stock_in',{product_id:product,received_on:'2026-01-01',qty:5});
+ expect((await rows('select expires_on from batches where id=$1',[incoming.id]))[0].expires_on).toBeNull();
+ const run=await start(20),own=(await custody())[0];
+ await cmd('visit',{store_id:store,version:0,counts:[],deliveries:[{stock_id:own.id,qty:10}],payment:0});
+ const retail=(await rows('select * from stock where location=$1',['store:'+store]))[0];
+ await cmd('visit',{store_id:store,version:1,counts:[{stock_id:retail.id,physical:4,returned:4,damaged:0}],deliveries:[],payment:0});
+ const returning=await counts();await flow('submit',{run_id:run.id,counts:returning});await login(owner);
+ await flow('accept_return',{run_id:run.id,counts:returning.map(c=>({stock_id:c.stock_id,received:c.qty,restock:c.stock_id===own.id?c.qty:0}))});
+ expect((await rows('select sum(total)::int total from visits where store_id=$1',[store]))[0].total).toBe(9000);
+ expect((await rows("select sum(qty)::int qty from stock where location='quarantine' and batch_id=$1",[warehouse.batch_id]))[0].qty).toBe(4);
+ expect((await rows('select expires_on::text from batches where id=$1',[warehouse.batch_id]))[0].expires_on).toBe('2020-01-08');
+});
