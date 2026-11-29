@@ -1,3 +1,50 @@
-# Pie Susu Ceria
+# Ceria · Cerita Rasa
 
-Aplikasi operasional Cerita Rasa. Implementasi awal sedang disiapkan.
+Web operasional Pie Susu Ceria. React + TypeScript + Vite, Supabase PostgreSQL/Auth, deployment Vercel. Tampilan responsif berbahasa Indonesia dengan mode contoh yang jelas terpisah dari data akun.
+
+## Mulai
+
+Baca [SETUP.md](SETUP.md) untuk migrasi Supabase, pembuatan akun owner/salesman, environment, dan deployment Vercel.
+
+```sh
+npm ci
+npm run dev
+npm test
+npm run build
+```
+
+## Sudah diimplementasikan
+
+- Login email/password, role owner/salesman; tanpa signup publik di aplikasi.
+- Retail milik pembuat atau penugasan owner, banyak salesman per toko, pencabutan akses dan RLS pada database.
+- Produk, batch, HPP terbatas owner; stok gudang, transit, salesman, toko, karantina.
+- Pengiriman gudang dan konfirmasi penerimaan salesman.
+- Saldo awal stok/piutang toko yang belum bertransaksi.
+- Hitung fisik per lot, retur, penjualan dari selisih, tambahan titipan, pembayaran sebagian; finalisasi atomik dan idempotent.
+- Pembayaran tunai dan transfer menunggu konfirmasi owner; alokasi tagihan tertua, penolakan kelebihan bayar.
+- Setoran sebagian dengan tanggungan kas tetap benar.
+- Rute manual berurutan saat dibuat, penugasan, status stop, navigasi Maps dari detail toko.
+- Dashboard, CSV penjualan/piutang, cetak browser, audit log.
+- Manifest web app dan ikon; aplikasi online, belum cache offline/service worker.
+- Pengujian nyata SQL/RLS memakai PGlite dan workflow GitHub Actions.
+
+## Batas versi development ini
+
+Ini implementasi awal siklus operasional, bukan seluruh backlog PLAN.md. Akun masih dibuat melalui Dashboard Supabase. Fitur berikut belum tersedia: editor profil/toko dan penonaktifan toko dalam UI, harga khusus per toko, koreksi/reversal transaksi final, nota kredit, unggah foto, saldo awal kas salesman, pemulihan karantina, pembatalan transfer stok, reorder rute yang sudah dibuat, reminder otomatis, backup scheduler, dan offline draft persisten. Jangan mengedit saldo final langsung untuk mengakali fitur koreksi yang belum ada.
+
+Riwayat saat ini dimuat bertahap dalam batch API 500 baris lalu ditampilkan di klien; cocok untuk development/dataset kecil. Pagination server pada layar, filter tanggal laporan dan agregasi dashboard diperlukan sebelum volume besar. Zona tanggal kedaluwarsa mengikuti database, tampilan tanggal mengikuti perangkat; timezone usaha terpusat perlu ditambahkan sebelum go-live lintas zona.
+
+Tidak ada kunci sesi kunjungan panjang; konflik dijaga oleh lock transaksi dan versi saldo, sehingga draft kunjungan kedua yang basi ditolak. Penjualan per hari berarti tanggal dilaporkan, bukan tanggal transaksi kasir retail. Semua retur masuk karantina. HPP tidak pernah dikirim ke akun salesman.
+
+## Struktur
+
+- `src/App.tsx`: navigasi, halaman dan akses Supabase.
+- `src/forms.tsx`: form kunjungan, ringkasan dan penyusun rute.
+- `src/lib.ts`: client, format, validasi hitung dan ekspor.
+- `supabase/migrations`: skema, RLS, RPC atomik.
+- `tests/database.test.ts`: aturan akses dan rekonsiliasi stok/kas.
+- `vercel.json`: konfigurasi deployment SPA.
+
+## Keamanan
+
+Frontend hanya memuat URL dan publishable key. Semua tabel memakai RLS dan direct write diblokir; mutasi melalui RPC berotorisasi. Hak owner tidak berasal dari metadata yang bisa diedit pengguna. Koreksi dan administrasi database hanya melalui operator tepercaya sampai UI koreksi dibuat. Jangan mengirim kredensial privat ke Git.
