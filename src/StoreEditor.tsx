@@ -21,8 +21,9 @@ export default function StoreEditor({store,uid,owner,onDone}:{store?:Row;uid:str
    if(!String(f.get('name')||'').trim())throw Error('Isi nama toko terlebih dahulu.');
    if(!coordinate(lat,lng))throw Error('Koordinat wajib diisi. Gunakan lokasi saya, pilih titik di peta, atau isi latitude dan longitude.');
   }
-  if(processing)throw Error('Tunggu foto selesai diproses, atau hapus pilihan foto untuk menyimpan tanpa foto.');
-  if(photoError)throw Error('Foto belum dapat digunakan. Pilih foto lain atau hapus pilihan foto untuk menyimpan tanpa foto.');
+  if(processing)throw Error('Tunggu foto selesai diproses.');
+  if(photoError)throw Error('Foto belum dapat digunakan. Pilih foto lain.');
+  if(!photo&&!store?.photo_path)throw Error('Foto toko wajib diisi. Pilih foto toko terlebih dahulu.');
   if(!navigator.onLine)throw Error('Sambungkan internet sebelum menyimpan.');
   try{
    if(!saved.current){
@@ -40,20 +41,8 @@ export default function StoreEditor({store,uid,owner,onDone}:{store?:Row;uid:str
   }catch(e){if(saved.current)setStage('Data toko sudah tersimpan. Coba Simpan toko lagi untuk menyelesaikan proses tanpa membuat duplikat.');throw e;}
  }}>
   <fieldset disabled={!!saved.current} className="store-fieldset">
-   <p className="required-note">Wajib: nama toko dan koordinat.</p>
-   <Field label="Nama toko *"><input name="name" required autoComplete="organization" defaultValue={store?.name}/></Field>
-   <div className="location-heading"><h3>Koordinat toko *</h3><button type="button" disabled={locating} onClick={locate}><LocateFixed size={18}/>{locating?'Mencari lokasi…':'Gunakan lokasi saya'}</button></div>
-   {gpsInfo&&<p role="status" className="hint">{gpsInfo}</p>}
-   <Suspense fallback={<p>Memuat peta…</p>}><StoreMap point={point} onChange={choosePoint}/></Suspense>
-   <div className="form-grid coordinate-fields">
-    <Field label="Latitude"><input name="latitude" type="number" step="any" min="-90" max="90" required value={lat} onChange={e=>{setLat(e.target.value);setPoint(coordinate(e.target.value,lng))}}/></Field>
-    <Field label="Longitude"><input name="longitude" type="number" step="any" min="-180" max="180" required value={lng} onChange={e=>{setLng(e.target.value);setPoint(coordinate(lat,e.target.value))}}/></Field>
-   </div>
-   <details className="store-optional"><summary>Detail tambahan (opsional)</summary>
-    <Field label="Alamat lengkap"><textarea name="address" defaultValue={store?.address}/></Field>
-    <Field label="WhatsApp PIC"><input name="phone" type="tel" defaultValue={store?.phone}/></Field>
-    <Field label="Catatan toko"><textarea name="note" defaultValue={store?.note}/></Field>
-    <Field label="Foto toko (JPG, PNG, WebP)"><input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={async e=>{
+   <p className="required-note">Wajib: foto, nama toko, dan koordinat.</p>
+    <Field label="Foto toko * (JPG, PNG, WebP)"><input ref={fileInput} type="file" required={!store?.photo_path} accept="image/jpeg,image/png,image/webp" onChange={async e=>{
      const file=e.target.files?.[0];const generation=++fileGeneration.current;setPhoto(null);setPhotoError('');setProcessing(false);if(!file)return;
      setProcessing(true);try{const blob=await preparePhoto(file);if(generation===fileGeneration.current){setPhoto(blob);photoObject.current=crypto.randomUUID();photoRequest.current=crypto.randomUUID()}}catch(e){if(generation===fileGeneration.current)setPhotoError((e as Error).message)}finally{if(generation===fileGeneration.current)setProcessing(false)}
     }}/></Field>
@@ -62,7 +51,18 @@ export default function StoreEditor({store,uid,owner,onDone}:{store?:Row;uid:str
     {photoError&&<p role="alert" className="error">{photoError}</p>}
     {(photo||photoError||processing)&&<button type="button" onClick={clearPhoto}>Hapus pilihan foto</button>}
     {store?.photo_path&&!photo&&<p className="hint">Foto tersimpan tetap digunakan jika tidak memilih foto baru.</p>}
-   </details>
+
+   <Field label="Nama toko *"><input name="name" required autoComplete="organization" defaultValue={store?.name}/></Field>
+   <div className="location-heading"><h3>Koordinat toko *</h3><button type="button" disabled={locating} onClick={locate}><LocateFixed size={18}/>{locating?'Mencari lokasi…':'Gunakan lokasi saya'}</button></div>
+   {gpsInfo&&<p role="status" className="hint">{gpsInfo}</p>}
+   <Suspense fallback={<p>Memuat peta…</p>}><StoreMap point={point} onChange={choosePoint}/></Suspense>
+   <div className="form-grid coordinate-fields">
+    <Field label="Latitude"><input name="latitude" type="number" step="any" min="-90" max="90" required value={lat} onChange={e=>{setLat(e.target.value);setPoint(coordinate(e.target.value,lng))}}/></Field>
+    <Field label="Longitude"><input name="longitude" type="number" step="any" min="-180" max="180" required value={lng} onChange={e=>{setLng(e.target.value);setPoint(coordinate(lat,e.target.value))}}/></Field>
+   </div>
+    <Field label="Alamat lengkap"><textarea name="address" defaultValue={store?.address}/></Field>
+    <Field label="WhatsApp PIC"><input name="phone" type="tel" defaultValue={store?.phone}/></Field>
+    <Field label="Catatan toko"><textarea name="note" defaultValue={store?.note}/></Field>
   </fieldset>
   {stage&&<p role="status" className="info">{stage}</p>}
   {!store&&<p className="hint">{owner?'Tugaskan salesman setelah toko disimpan.':'Toko otomatis masuk daftar Anda.'}</p>}

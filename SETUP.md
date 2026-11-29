@@ -124,3 +124,7 @@ Jalankan `supabase/migrations/202611290007_simple_inventory.sql` setelah migrasi
 Owner menambah produk dengan nama, harga jual, dan HPP manual per pcs. Untuk produk lama, isi HPP melalui Pengaturan → Kelola data usaha → Produk → Edit. Stok masuk memakai HPP produk saat transaksi dicatat, sehingga perubahan HPP produk tidak mengubah catatan lama. HPP hanya dapat dibaca owner. Tidak ada impor HPP otomatis dari resep lama.
 
 Menu Stok masuk & keluar → Stok masuk: pilih produk, jumlah, tanggal masuk dan kedaluwarsa. Nomor penerimaan dibuat otomatis; sistem tetap menyimpan lot untuk tanggal kedaluwarsa dan perpindahan stok. Pengiriman ke salesman, titipan toko, retur, kunjungan, dan laporan tetap berjalan seperti sebelumnya.
+
+## Form toko: foto wajib
+
+Foto berada di paling atas form dan wajib dipilih untuk toko baru. Foto lama tetap memenuhi syarat saat edit. Nama dan koordinat juga wajib; alamat, WhatsApp dan catatan tetap opsional tetapi seluruh kolom langsung terlihat tanpa bagian tersembunyi. Perubahan ini tidak memerlukan migrasi SQL baru.
