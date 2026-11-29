@@ -1,19 +1,70 @@
-import {lazy,Suspense,useEffect,useRef,useState} from 'react';import {LocateFixed} from 'lucide-react';import {Form,Field} from './forms';import {db,type Row} from './lib';import {coordinate,preparePhoto,type Point} from './storeMedia';
+import {lazy,Suspense,useEffect,useRef,useState} from 'react';
+import {LocateFixed} from 'lucide-react';
+import {Form,Field} from './forms';
+import {db,type Row} from './lib';
+import {coordinate,preparePhoto,type Point} from './storeMedia';
 const StoreMap=lazy(()=>import('./StoreMap'));
 export default function StoreEditor({store,uid,owner,onDone}:{store?:Row;uid:string;owner:boolean;onDone:(id:string)=>Promise<void>}){
  const [point,setPoint]=useState<Point|null>(coordinate(store?.latitude,store?.longitude)),[lat,setLat]=useState(store?.latitude?.toString()||''),[lng,setLng]=useState(store?.longitude?.toString()||''),[locating,setLocating]=useState(false),[gpsInfo,setGpsInfo]=useState(''),[photo,setPhoto]=useState<Blob|null>(null),[photoError,setPhotoError]=useState(''),[processing,setProcessing]=useState(false),[preview,setPreview]=useState(''),[stage,setStage]=useState('');
- const metadataRequest=useRef(crypto.randomUUID()),photoRequest=useRef(crypto.randomUUID()),photoObject=useRef(crypto.randomUUID()),saved=useRef<{id:string;details_version:number}|null>(null),fileGeneration=useRef(0);
+ const metadataRequest=useRef(crypto.randomUUID()),photoRequest=useRef(crypto.randomUUID()),photoObject=useRef(crypto.randomUUID()),saved=useRef<{id:string;details_version:number}|null>(null),fileGeneration=useRef(0),fileInput=useRef<HTMLInputElement>(null),gpsGeneration=useRef(0);
  useEffect(()=>{if(!photo){setPreview('');return}const u=URL.createObjectURL(photo);setPreview(u);return()=>URL.revokeObjectURL(u)},[photo]);
+ useEffect(()=>()=>{fileGeneration.current++;gpsGeneration.current++},[]);
  const choosePoint=(p:Point)=>{setPoint(p);setLat(p.lat.toFixed(6));setLng(p.lng.toFixed(6))};
- const locate=()=>{if(!navigator.geolocation){setGpsInfo('Perangkat tidak mendukung lokasi. Pilih titik di peta.');return}setLocating(true);setGpsInfo('');navigator.geolocation.getCurrentPosition(pos=>{choosePoint({lat:pos.coords.latitude,lng:pos.coords.longitude});setGpsInfo('Perkiraan akurasi '+Math.round(pos.coords.accuracy)+' meter. Periksa posisi pin sebelum menyimpan.');setLocating(false)},err=>{setGpsInfo(err.code===1?'Izin lokasi ditolak. Izinkan lokasi di browser atau pilih titik di peta.':'Lokasi belum ditemukan. Coba lagi atau pilih titik di peta.');setLocating(false)},{enableHighAccuracy:true,timeout:15000,maximumAge:0})};
- return <Form label="Simpan toko" onSubmit={async f=>{if(processing)throw Error('Tunggu foto selesai diproses.');const position=coordinate(lat,lng);if(!position)throw Error('Tentukan titik koordinat toko.');if(photoError)throw Error(photoError);if(!photo&&!store?.photo_path)throw Error('Tambahkan foto toko terlebih dahulu.');if(!navigator.onLine)throw Error('Sambungkan internet sebelum menyimpan.');
- try{
- if(!saved.current){const {data,error}=await db!.rpc('save_retail',{payload:{id:store?.id,details_version:store?.details_version??0,name:f.get('name'),address:f.get('address'),phone:f.get('phone'),note:f.get('note'),latitude:position.lat,longitude:position.lng},request_id:metadataRequest.current});if(error)throw error;saved.current=data;setStage('Data toko tersimpan. Menyimpan foto…')}
- if(photo){const object=uid+'/'+saved.current!.id+'/'+photoObject.current+'.jpg';const uploaded=await db!.storage.from('store-photos').upload(object,photo,{contentType:'image/jpeg',cacheControl:'3600',upsert:false});if(uploaded.error){const existing=await db!.storage.from('store-photos').createSignedUrl(object,30);if(existing.error)throw uploaded.error;}
- const {error}=await db!.rpc('attach_store_photo',{store_id:saved.current!.id,path:object,details_version:saved.current!.details_version,request_id:photoRequest.current});if(error)throw error;
- // Keep prior photo objects for recovery; replacement always uses an immutable new path.
- }
- await onDone(saved.current!.id);
- }catch(e){if(saved.current)setStage('Data toko sudah tersimpan, tetapi proses belum selesai. Coba Simpan toko lagi dari form ini agar tidak membuat duplikat.');throw e;}
- }}><fieldset disabled={!!saved.current} className="store-fieldset"><Field label="Nama toko"><input name="name" required defaultValue={store?.name}/></Field><Field label="Alamat lengkap"><textarea name="address" required defaultValue={store?.address}/></Field><Field label="WhatsApp PIC"><input name="phone" type="tel" defaultValue={store?.phone}/></Field><Field label="Catatan toko"><textarea name="note" defaultValue={store?.note}/></Field><Field label="Foto toko (JPG, PNG, WebP)"><input type="file" accept="image/jpeg,image/png,image/webp" onChange={async e=>{const file=e.target.files?.[0];const generation=++fileGeneration.current;setPhoto(null);setPhotoError('');if(!file)return;setProcessing(true);try{const blob=await preparePhoto(file);if(generation===fileGeneration.current){setPhoto(blob);photoObject.current=crypto.randomUUID();photoRequest.current=crypto.randomUUID()}}catch(e){if(generation===fileGeneration.current)setPhotoError((e as Error).message)}finally{if(generation===fileGeneration.current)setProcessing(false)}}}/></Field>{preview&&<img className="photo-preview" src={preview} alt="Pratinjau foto toko"/>}{processing&&<p role="status">Menyiapkan foto…</p>}{photoError&&<p role="alert" className="error">{photoError}</p>}<button type="button" disabled={locating} onClick={locate}><LocateFixed size={18}/>{locating?'Mencari lokasi…':'Gunakan lokasi saya'}</button>{gpsInfo&&<p role="status" className="hint">{gpsInfo}</p>}<p className="hint">Ambil lokasi saat berada di toko. Klik peta atau geser pin untuk mengoreksi posisi.</p><Suspense fallback={<p>Memuat peta…</p>}><StoreMap point={point} onChange={choosePoint}/></Suspense><div className="form-grid"><Field label="Latitude"><input type="number" step="any" min="-90" max="90" required value={lat} onChange={e=>{setLat(e.target.value);setPoint(coordinate(e.target.value,lng))}}/></Field><Field label="Longitude"><input type="number" step="any" min="-180" max="180" required value={lng} onChange={e=>{setLng(e.target.value);setPoint(coordinate(lat,e.target.value))}}/></Field></div></fieldset>{stage&&<p role="status" className="info">{stage}</p>}{!store&&<p className="hint">{owner?'Tugaskan salesman setelah toko disimpan.':'Toko otomatis masuk daftar Anda.'} Setelah tersimpan, catat titipan pertama dari stok bawaan.</p>}</Form>
+ const locate=()=>{
+  if(!navigator.geolocation){setGpsInfo('Perangkat tidak mendukung lokasi. Pilih titik di peta.');return}
+  const generation=++gpsGeneration.current;setLocating(true);setGpsInfo('');
+  navigator.geolocation.getCurrentPosition(pos=>{if(generation!==gpsGeneration.current||saved.current)return;choosePoint({lat:pos.coords.latitude,lng:pos.coords.longitude});setGpsInfo('Akurasi sekitar '+Math.round(pos.coords.accuracy)+' meter. Periksa posisi pin.');setLocating(false)},err=>{if(generation!==gpsGeneration.current)return;setGpsInfo(err.code===1?'Izin lokasi ditolak. Izinkan di browser atau pilih titik di peta.':'Lokasi belum ditemukan. Coba lagi atau pilih titik di peta.');setLocating(false)},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+ };
+ const clearPhoto=()=>{fileGeneration.current++;setPhoto(null);setPhotoError('');setProcessing(false);if(fileInput.current)fileInput.current.value=''};
+ return <Form label="Simpan toko" className="store-editor" noValidate onSubmit={async f=>{
+  if(!saved.current){
+   if(!String(f.get('name')||'').trim())throw Error('Isi nama toko terlebih dahulu.');
+   if(!coordinate(lat,lng))throw Error('Koordinat wajib diisi. Gunakan lokasi saya, pilih titik di peta, atau isi latitude dan longitude.');
+  }
+  if(processing)throw Error('Tunggu foto selesai diproses, atau hapus pilihan foto untuk menyimpan tanpa foto.');
+  if(photoError)throw Error('Foto belum dapat digunakan. Pilih foto lain atau hapus pilihan foto untuk menyimpan tanpa foto.');
+  if(!navigator.onLine)throw Error('Sambungkan internet sebelum menyimpan.');
+  try{
+   if(!saved.current){
+    const position=coordinate(lat,lng)!;
+    const {data,error}=await db!.rpc('save_retail',{payload:{id:store?.id,details_version:store?.details_version??0,name:String(f.get('name')).trim(),address:f.get('address')||'',phone:f.get('phone')||'',note:f.get('note')||'',latitude:position.lat,longitude:position.lng},request_id:metadataRequest.current});
+    if(error)throw error;saved.current=data;setStage(photo?'Data toko tersimpan. Menyimpan foto…':'Data toko tersimpan.');
+   }
+   if(photo){
+    const object=uid+'/'+saved.current!.id+'/'+photoObject.current+'.jpg';
+    const uploaded=await db!.storage.from('store-photos').upload(object,photo,{contentType:'image/jpeg',cacheControl:'3600',upsert:false});
+    if(uploaded.error){const existing=await db!.storage.from('store-photos').createSignedUrl(object,30);if(existing.error)throw uploaded.error;}
+    const {error}=await db!.rpc('attach_store_photo',{store_id:saved.current!.id,path:object,details_version:saved.current!.details_version,request_id:photoRequest.current});if(error)throw error;
+   }
+   await onDone(saved.current!.id);
+  }catch(e){if(saved.current)setStage('Data toko sudah tersimpan. Coba Simpan toko lagi untuk menyelesaikan proses tanpa membuat duplikat.');throw e;}
+ }}>
+  <fieldset disabled={!!saved.current} className="store-fieldset">
+   <p className="required-note">Wajib: nama toko dan koordinat.</p>
+   <Field label="Nama toko *"><input name="name" required autoComplete="organization" defaultValue={store?.name}/></Field>
+   <div className="location-heading"><h3>Koordinat toko *</h3><button type="button" disabled={locating} onClick={locate}><LocateFixed size={18}/>{locating?'Mencari lokasi…':'Gunakan lokasi saya'}</button></div>
+   {gpsInfo&&<p role="status" className="hint">{gpsInfo}</p>}
+   <Suspense fallback={<p>Memuat peta…</p>}><StoreMap point={point} onChange={choosePoint}/></Suspense>
+   <div className="form-grid coordinate-fields">
+    <Field label="Latitude"><input name="latitude" type="number" step="any" min="-90" max="90" required value={lat} onChange={e=>{setLat(e.target.value);setPoint(coordinate(e.target.value,lng))}}/></Field>
+    <Field label="Longitude"><input name="longitude" type="number" step="any" min="-180" max="180" required value={lng} onChange={e=>{setLng(e.target.value);setPoint(coordinate(lat,e.target.value))}}/></Field>
+   </div>
+   <details className="store-optional"><summary>Detail tambahan (opsional)</summary>
+    <Field label="Alamat lengkap"><textarea name="address" defaultValue={store?.address}/></Field>
+    <Field label="WhatsApp PIC"><input name="phone" type="tel" defaultValue={store?.phone}/></Field>
+    <Field label="Catatan toko"><textarea name="note" defaultValue={store?.note}/></Field>
+    <Field label="Foto toko (JPG, PNG, WebP)"><input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={async e=>{
+     const file=e.target.files?.[0];const generation=++fileGeneration.current;setPhoto(null);setPhotoError('');setProcessing(false);if(!file)return;
+     setProcessing(true);try{const blob=await preparePhoto(file);if(generation===fileGeneration.current){setPhoto(blob);photoObject.current=crypto.randomUUID();photoRequest.current=crypto.randomUUID()}}catch(e){if(generation===fileGeneration.current)setPhotoError((e as Error).message)}finally{if(generation===fileGeneration.current)setProcessing(false)}
+    }}/></Field>
+    {preview&&<img className="photo-preview" src={preview} alt="Pratinjau foto toko"/>}
+    {processing&&<p role="status">Menyiapkan foto…</p>}
+    {photoError&&<p role="alert" className="error">{photoError}</p>}
+    {(photo||photoError||processing)&&<button type="button" onClick={clearPhoto}>Hapus pilihan foto</button>}
+    {store?.photo_path&&!photo&&<p className="hint">Foto tersimpan tetap digunakan jika tidak memilih foto baru.</p>}
+   </details>
+  </fieldset>
+  {stage&&<p role="status" className="info">{stage}</p>}
+  {!store&&<p className="hint">{owner?'Tugaskan salesman setelah toko disimpan.':'Toko otomatis masuk daftar Anda.'}</p>}
+ </Form>
 }
