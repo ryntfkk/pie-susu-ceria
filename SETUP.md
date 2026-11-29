@@ -68,7 +68,7 @@ npm run build
 
 Buat produk → batch → kirim stok ke salesman → salesman konfirmasi diterima → tambah toko → kunjungan pertama untuk titip → kunjungan berikutnya hitung fisik, retur, titipan, bayar → ajukan setoran → owner terima. Uji dengan dua salesman dan satu toko bersama. Akun lain harus tidak melihat toko tersebut.
 
-Database diuji menggunakan PostgreSQL WASM lokal (PGlite), dengan mock `auth.uid()` dan role authenticated. Ini tidak menggantikan uji di Supabase hosted. Tidak ada seed data contoh otomatis di database; tampilan demo terpisah dan tidak menyimpan transaksi.
+Database diuji menggunakan PostgreSQL WASM lokal (PGlite), dengan mock `auth.uid()` dan role authenticated. Ini tidak menggantikan uji di Supabase hosted. Tidak ada seed data contoh otomatis di database dan akses demo dari halaman login sudah dihapus.
 
 ## 6. Backup dan batas development
 
