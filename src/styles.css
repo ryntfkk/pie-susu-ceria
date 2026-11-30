@@ -328,3 +328,15 @@ textarea{min-height:64px;resize:vertical}
  .sales-app .visit-checkout .checkout-store{padding:10px;margin-bottom:8px}.sales-app .visit-checkout .count-card,.sales-app .visit-checkout .delivery-product,.sales-app .visit-checkout .review{padding:10px;margin:8px 0}
  .sales-app .visit-checkout h3{margin-top:12px}.sales-app .store-stock-balance{padding:8px 0}.sales-app .store-stock-balance strong{font-size:20px}
 }
+
+.route-store-link{text-align:left;justify-content:flex-start;border:0;background:transparent;white-space:normal;font-weight:600;overflow-wrap:anywhere}
+@media(max-width:760px){
+ .sales-app .header-breadcrumb b{color:var(--brand);font-size:16px;font-weight:800}
+ .sales-app .page-back{background:transparent;position:static;padding:0;margin:0 0 8px}
+ .sales-app .page-back .back-button{border:0;background:transparent;min-height:44px;padding:5px 0;font-size:14px}
+ .sales-app .page-title .eyebrow{display:none}
+ .sales-app .weekly-stop .route-store-link{padding:5px 3px;min-width:0;line-height:1.35}
+ .sales-app .sales-cash-link{margin-bottom:8px}
+ .sales-app .sales-next>.primary{margin-top:6px}
+ .sales-app .metrics .metric strong{font-size:16px}
+}

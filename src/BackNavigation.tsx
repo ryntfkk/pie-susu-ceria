@@ -15,3 +15,5 @@ export function useBackHandler(run:()=>void,enabled=true,priority=20,disabled=fa
 }
 export function useBackFallback(){return useContext(Context)?.fallback||(()=>{})}
 export function BackButton(){const nav=useContext(Context);const entry=nav?.entries.reduce<Entry|undefined>((best,e)=>!best||e.priority>=best.priority?e:best,undefined);return <button type="button" className="back-button" disabled={entry?entry.disabled:nav?.disabled??true} onClick={()=>entry?entry.run():nav?.fallback()}><ArrowLeft size={17}/>Kembali</button>}
+
+export function PageBack({showRoot=false}:{showRoot?:boolean}){const nav=useContext(Context);if(!showRoot&&!nav?.entries.length)return null;return <div className="page-back"><BackButton/></div>}
