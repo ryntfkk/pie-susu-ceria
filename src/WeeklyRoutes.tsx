@@ -1,3 +1,4 @@
+import {useBackHandler,useBackFallback} from './BackNavigation';
 import {useEffect,useState} from 'react';
 import {DndContext,PointerSensor,KeyboardSensor,useSensor,useSensors,closestCenter} from '@dnd-kit/core';
 import {SortableContext,useSortable,verticalListSortingStrategy,arrayMove,sortableKeyboardCoordinates} from '@dnd-kit/sortable';
@@ -10,6 +11,7 @@ function Stop({id,name,index,total,onMove,onRemove}:{id:string;name:string;index
 }
 export function WeeklyRoutes({data,uid,owner,act,onStore}:{data:Data;uid:string;owner:boolean;act:(a:string,p:any,id?:string)=>Promise<any>;onStore:(id:string)=>void}){
  const sales=data.profiles.filter(p=>p.role==='salesman'&&p.active),[actor,setActor]=useState(owner?sales[0]?.id||'':uid),[day,setDay]=useState(1),[chosen,setChosen]=useState<string[]>([]),[dirty,setDirty]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const back=useBackFallback();useBackHandler(()=>{if(window.confirm('Perubahan rute belum disimpan. Kembali tanpa menyimpan?'))back()},dirty,20,busy);
  const route=data.weekly_routes?.find(r=>r.actor_id===actor&&r.weekday===day);const version=route?.version||0;
  useEffect(()=>{if(owner&&!actor&&sales.length)setActor(sales[0].id)},[sales.length]);
  useEffect(()=>{setChosen((data.weekly_stops||[]).filter(s=>s.route_id===route?.id).sort((a,b)=>a.position-b.position).map(s=>s.store_id));setDirty(false);setError('')},[actor,day,route?.id,version]);

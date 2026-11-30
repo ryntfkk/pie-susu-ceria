@@ -161,3 +161,7 @@ Sales membuka Barang saya: terima kiriman jika ada, lalu Buat laporan pulang saa
 ## Penghapusan sistem kedaluwarsa (010)
 
 Jalankan `supabase/migrations/202611300010_remove_expiry.sql` sekali setelah 009, kemudian refresh web. Tanggal kedaluwarsa tidak diisi untuk stok baru dan tidak lagi membatasi pengiriman, titipan, atau penerimaan stok. Tanggal lama tetap tersimpan sebagai arsip tanpa digunakan dalam aplikasi. Riwayat transaksi, stok, piutang, dan retur tidak dihapus. Migrasi wajib agar form stok masuk baru diterima backend. Retur adalah titipan sebelumnya yang tidak laku; barang baru yang belum dititipkan tetap terpisah.
+
+## Tombol Kembali
+
+Halaman operasional memakai tombol Kembali di kiri atas. Detail toko kembali ke daftar; halaman utama kembali ke beranda. Beranda tidak memiliki halaman induk sehingga tombol dinonaktifkan. Dialog memakai tombol yang sama pada header. Ringkasan transaksi/laporan kembali ke tahap pengisian dengan draft tetap ada; form edit inline ditutup tanpa menyimpan. Tombol tidak aktif selama penyimpanan. Rute yang belum disimpan meminta konfirmasi sebelum ditinggalkan.

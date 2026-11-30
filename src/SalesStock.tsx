@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState,type FormEvent} from 'react';
-import {ArrowLeft,Check,ChevronRight} from 'lucide-react';
+import {Check,ChevronRight} from 'lucide-react';
+import {useBackHandler} from './BackNavigation';
 import {Field} from './forms';
 import {type Data,type Row,csv,rupiah} from './lib';
 import {activeRun,cashOutstanding,ownStock,pendingDispatches,productName,runTotals,sumQty} from './stockWorkflow';
@@ -45,6 +46,7 @@ function History({data,uid}:{data:Data;uid:string}){
 function Closing({data,uid,run,lots,act,onBack,onDone}:{data:Data;uid:string;run:Row;lots:Row[];act:Props['act'];onBack:()=>void;onDone:()=>void}){
  const [snapshot,setSnapshot]=useState(()=>lots.map(s=>({...s}))),[draft,setDraft]=useState<ReturnDraft>(()=>Object.fromEntries(lots.map(s=>[s.id,{qty:'',damaged:'0'}]))),[step,setStep]=useState<'count'|'review'>('count'),[note,setNote]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const request=useRef<{key:string;id:string}|null>(null);
+ useBackHandler(()=>{if(step==='review'){setStep('count');setError('')}else onBack()},true,40,busy);
  const heading=useRef<HTMLHeadingElement>(null);
  useEffect(()=>{heading.current?.focus();heading.current?.scrollIntoView({block:'start'})},[step]);
  const pending=pendingDispatches(data,uid).length>0;
@@ -68,7 +70,7 @@ function Closing({data,uid,run,lots,act,onBack,onDone}:{data:Data;uid:string;run
    setBusy(true);await act('submit',payload,request.current.id);onDone();
   }catch(e){setError((e as Error).message||'Laporan belum tersimpan. Coba lagi.')}finally{setBusy(false)}
  };
- return <div className="sales-closing"><button type="button" className="text-button" disabled={busy} onClick={step==='review'?()=>{setStep('count');setError('')}:onBack}><ArrowLeft size={16}/>{step==='review'?'Ubah hitungan':'Kembali ke barang saya'}</button><h2 ref={heading} tabIndex={-1}>{step==='count'?'Hitung barang pulang':'Periksa laporan pulang'}</h2><p className="sales-step">Langkah {step==='count'?'1 dari 2 · Hitung barang':'2 dari 2 · Kirim ke owner'}</p>
+ return <div className="sales-closing"><h2 ref={heading} tabIndex={-1}>{step==='count'?'Hitung barang pulang':'Periksa laporan pulang'}</h2><p className="sales-step">Langkah {step==='count'?'1 dari 2 · Hitung barang':'2 dari 2 · Kirim ke owner'}</p>
   {pending&&<p className="error">Ada kiriman menunggu diterima. Selesaikan penerimaan sebelum lapor pulang.</p>}
   {stale&&<div className="error">Catatan stok berubah selama Anda mengisi. <button type="button" onClick={reload}>Perbarui daftar barang</button></div>}
   <form onSubmit={submit}>
@@ -102,11 +104,13 @@ export function SalesStock({data,uid,act,navigate}:Props){
  },[busy,screen,run?.status,dispatch?.id,pending.length]);
  const open=(next:Screen,id?:string)=>{setScreen(next);setSelected(id||null);setConfirmed(false);setNotice('');setError('');setRequest(crypto.randomUUID())};
  const save=async(action:string,payload:any)=>{if(busy)return;setBusy(true);setError('');try{await act(action,payload,request);setScreen('overview')}catch(e){setError((e as Error).message||'Belum tersimpan. Coba lagi.')}finally{setBusy(false)}};
+ useBackHandler(()=>open('overview'),screen!=='overview'&&screen!=='closing',20,busy);
+ useBackHandler(()=>setTab('work'),screen==='overview'&&tab==='history',20);
  const cashLink=<button type="button" className="sales-cash-link" onClick={()=>navigate?.('money')}><span>Uang belum disetor<b>{rupiah(cash)}</b></span><span>Setoran <ChevronRight size={16}/></span></button>;
  if(screen==='closing'&&run?.status==='working')return <div className="sales-stock"><Closing key={run.id} data={data} uid={uid} run={run} lots={lots} act={act} onBack={()=>open('overview')} onDone={()=>open('overview')}/></div>;
  return <div className="sales-stock" ref={top}>
   {notice&&<p className="info" role="status">{notice}</p>}
-  {screen==='overview'?<div className="sales-tabs" aria-label="Barang dan laporan"><button type="button" aria-pressed={tab==='work'} onClick={()=>setTab('work')}>Pekerjaan saya</button><button type="button" aria-pressed={tab==='history'} onClick={()=>setTab('history')}>Riwayat</button></div>:<button type="button" className="text-button" disabled={busy} onClick={()=>open('overview')}><ArrowLeft size={16}/>Kembali</button>}
+  {screen==='overview'?<div className="sales-tabs" aria-label="Barang dan laporan"><button type="button" aria-pressed={tab==='work'} onClick={()=>setTab('work')}>Pekerjaan saya</button><button type="button" aria-pressed={tab==='history'} onClick={()=>setTab('history')}>Riwayat</button></div>:null}
   {screen==='overview'&&tab==='history'?<History data={data} uid={uid}/>:screen==='receive'&&dispatch?<section className="sales-box"><h2>Terima barang dari owner</h2><p>Cocokkan jumlah ini dengan barang yang diterima.</p>{dispatch.lines.map((line:any,i:number)=><div className="sales-line" key={i}><Lot data={data} line={line}/><strong>{line.qty} pcs</strong></div>)}<div className="sales-line sales-receive-total"><b>Total diterima</b><b>{sumQty(dispatch.lines)} pcs</b></div><label className="sales-confirm"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/><span>Jumlah barang sudah sesuai.</span></label><p>Kalau berbeda, minta owner memperbaiki pengiriman dahulu.</p>{error&&<p className="error" role="alert">{error}</p>}<div className="sales-action-bar"><button className="primary" disabled={busy||!confirmed} onClick={()=>void save('receive_start',{dispatch_id:dispatch.id})}>{busy?'Menyimpan…':run?'Terima tambahan barang':'Terima & mulai kerja'}</button></div></section>:screen==='start'?<section className="sales-box"><h2>Mulai kerja</h2>{lots.length?<><p>Saldo barang berikut akan tercatat sebagai bawaan awal Anda.</p><StockBreakdown data={data} lots={lots}/></>:<p>Anda bisa mengunjungi toko untuk menagih atau mengambil retur, meski belum membawa barang baru.</p>}{lots.length>0&&<p>Jika jumlah berbeda, catat hasil hitung fisik saat lapor pulang.</p>}{error&&<p className="error" role="alert">{error}</p>}<div className="sales-action-bar"><button className="primary" disabled={busy} onClick={()=>void save('start',{})}>{busy?'Menyimpan…':'Mulai kerja'}</button></div></section>:<>
    {run?.status==='submitted'?<><section className="sales-box sales-next"><span className="sales-status"><Check size={16}/>Laporan terkirim</span><h2>Serahkan barang ke owner</h2><p>{sumQty(run.closing||[])} pcs dilaporkan pulang. Tunggu owner memeriksa dan menerima barang.</p><details className="sales-history"><summary>Lihat laporan yang dikirim</summary><Report data={data} run={run}/></details></section>{cashLink}</>:<>
     <section className="sales-box sales-next">

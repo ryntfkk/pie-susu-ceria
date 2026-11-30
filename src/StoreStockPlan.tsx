@@ -1,3 +1,4 @@
+import {useBackHandler} from './BackNavigation';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {Field} from './forms';
 import {type Data,type Row} from './lib';
@@ -9,6 +10,7 @@ export function StoreStockPlan({data,store,act}:Props){
  const targets=(data.store_targets||[]).filter(t=>t.store_id===store.id);
  const products=data.products.filter(p=>p.active!==false||targets.some(t=>t.product_id===p.id));
  const [editing,setEditing]=useState(false),[productId,setProductId]=useState(''),[quantity,setQuantity]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ useBackHandler(()=>setEditing(false),editing,20,busy);
  const request=useRef<{key:string;id:string}|null>(null);
  useEffect(()=>{setEditing(false);setError('');request.current=null},[store.id]);
  const selectProduct=(id:string)=>{setProductId(id);setQuantity(String(targets.find(t=>t.product_id===id)?.qty??''));setError('')};
