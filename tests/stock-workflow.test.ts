@@ -105,3 +105,13 @@ it('migration 010 removes expiry gates while keeping stock, history and return c
  expect((await rows("select sum(qty)::int qty from stock where location='quarantine' and batch_id=$1",[warehouse.batch_id]))[0].qty).toBe(4);
  expect((await rows('select expires_on::text from batches where id=$1',[warehouse.batch_id]))[0].expires_on).toBe('2020-01-08');
 });
+
+it.each([20,30])('bills only 18 sold from 20 with 2 returned, regardless of %i refill',async(refillQty)=>{
+ await cmd('opening',{store_id:store,lines:[{batch_id:warehouse.batch_id,qty:20,price:1500}],debt:0});
+ await start(50);const own=(await custody())[0];const retail=(await rows('select * from stock where location=$1',['store:'+store]))[0];
+ const result=await cmd('visit',{store_id:store,version:1,counts:[{stock_id:retail.id,physical:2,returned:2,damaged:0}],deliveries:[{stock_id:own.id,qty:refillQty}],payment:27000,method:'cash'});
+ expect(result.total).toBe(18*1500);
+ expect((await rows('select total,paid from invoices where store_id=$1',[store]))[0]).toMatchObject({total:27000,paid:27000});
+ expect((await rows('select sum(qty)::int qty from stock where location=$1',['store:'+store]))[0].qty).toBe(refillQty);
+ expect((await rows('select sum(qty)::int qty from stock where location=$1',['return_good:'+a]))[0].qty).toBe(2);
+});
