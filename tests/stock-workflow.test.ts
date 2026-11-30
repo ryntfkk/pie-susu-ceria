@@ -115,3 +115,14 @@ it.each([20,30])('bills only 18 sold from 20 with 2 returned, regardless of %i r
  expect((await rows('select sum(qty)::int qty from stock where location=$1',['store:'+store]))[0].qty).toBe(refillQty);
  expect((await rows('select sum(qty)::int qty from stock where location=$1',['return_good:'+a]))[0].qty).toBe(2);
 });
+
+it('unpaid sale carries to next visit and cash pays previous debt plus new sale',async()=>{
+ await cmd('opening',{store_id:store,lines:[{batch_id:warehouse.batch_id,qty:20,price:1500}],debt:0});
+ await start(60);const own=(await custody())[0];let retail=(await rows('select * from stock where location=$1',['store:'+store]))[0];
+ await cmd('visit',{store_id:store,version:1,counts:[{stock_id:retail.id,physical:2,returned:2,damaged:0}],deliveries:[{stock_id:own.id,qty:20}],payment:0,method:'cash'});
+ expect((await rows('select sum(total-paid)::int debt from invoices where store_id=$1',[store]))[0].debt).toBe(27000);
+ retail=(await rows('select * from stock where location=$1',['store:'+store]))[0];
+ await cmd('visit',{store_id:store,version:2,counts:[{stock_id:retail.id,physical:10,returned:10,damaged:0}],deliveries:[{stock_id:own.id,qty:20}],payment:42000,method:'cash'});
+ expect((await rows('select sum(total-paid)::int debt from invoices where store_id=$1',[store]))[0].debt).toBe(0);
+ expect((await rows('select amount,method,confirmed from payments where store_id=$1',[store]))[0]).toMatchObject({amount:42000,method:'cash',confirmed:true});
+});
