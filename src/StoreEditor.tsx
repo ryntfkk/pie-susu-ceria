@@ -3,13 +3,16 @@ import {LocateFixed} from 'lucide-react';
 import {Form,Field} from './forms';
 import {db,type Row} from './lib';
 import {coordinate,preparePhoto,type Point} from './storeMedia';
+import {useMapAddress} from './useMapAddress';
 const StoreMap=lazy(()=>import('./StoreMap'));
 export default function StoreEditor({store,uid,owner,onDone}:{store?:Row;uid:string;owner:boolean;onDone:(id:string)=>Promise<void>}){
  const [point,setPoint]=useState<Point|null>(coordinate(store?.latitude,store?.longitude)),[lat,setLat]=useState(store?.latitude?.toString()||''),[lng,setLng]=useState(store?.longitude?.toString()||''),[locating,setLocating]=useState(false),[gpsInfo,setGpsInfo]=useState(''),[photo,setPhoto]=useState<Blob|null>(null),[photoError,setPhotoError]=useState(''),[processing,setProcessing]=useState(false),[preview,setPreview]=useState(''),[stage,setStage]=useState('');
  const metadataRequest=useRef(crypto.randomUUID()),photoRequest=useRef(crypto.randomUUID()),photoObject=useRef(crypto.randomUUID()),saved=useRef<{id:string;details_version:number}|null>(null),fileGeneration=useRef(0),fileInput=useRef<HTMLInputElement>(null),gpsGeneration=useRef(0);
+ const [saving,setSaving]=useState(false);
+ const {state:mapAddress,dispatch:addressAction}=useMapAddress(store?.address||'',!saved.current&&!saving);
  useEffect(()=>{if(!photo){setPreview('');return}const u=URL.createObjectURL(photo);setPreview(u);return()=>URL.revokeObjectURL(u)},[photo]);
  useEffect(()=>()=>{fileGeneration.current++;gpsGeneration.current++},[]);
- const choosePoint=(p:Point)=>{setPoint(p);setLat(p.lat.toFixed(6));setLng(p.lng.toFixed(6))};
+ const choosePoint=(p:Point)=>{setPoint(p);setLat(p.lat.toFixed(6));setLng(p.lng.toFixed(6));addressAction({type:'select',point:p})};
  const locate=()=>{
   if(!navigator.geolocation){setGpsInfo('Perangkat tidak mendukung lokasi. Pilih titik di peta.');return}
   const generation=++gpsGeneration.current;setLocating(true);setGpsInfo('');
@@ -25,6 +28,7 @@ export default function StoreEditor({store,uid,owner,onDone}:{store?:Row;uid:str
   if(photoError)throw Error('Foto belum dapat digunakan. Pilih foto lain.');
   if(!photo&&!store?.photo_path)throw Error('Foto toko wajib diisi. Pilih foto toko terlebih dahulu.');
   if(!navigator.onLine)throw Error('Sambungkan internet sebelum menyimpan.');
+  setSaving(true);
   try{
    if(!saved.current){
     const position=coordinate(lat,lng)!;
@@ -38,7 +42,7 @@ export default function StoreEditor({store,uid,owner,onDone}:{store?:Row;uid:str
     const {error}=await db!.rpc('attach_store_photo',{store_id:saved.current!.id,path:object,details_version:saved.current!.details_version,request_id:photoRequest.current});if(error)throw error;
    }
    await onDone(saved.current!.id);
-  }catch(e){if(saved.current)setStage('Data toko sudah tersimpan. Coba Simpan toko lagi untuk menyelesaikan proses tanpa membuat duplikat.');throw e;}
+  }catch(e){if(saved.current)setStage('Data toko sudah tersimpan. Coba Simpan toko lagi untuk menyelesaikan proses tanpa membuat duplikat.');throw e;}finally{setSaving(false)}
  }}>
   <fieldset disabled={!!saved.current} className="store-fieldset">
    <p className="required-note">Wajib: foto, nama toko, dan koordinat.</p>
@@ -57,10 +61,16 @@ export default function StoreEditor({store,uid,owner,onDone}:{store?:Row;uid:str
    {gpsInfo&&<p role="status" className="hint">{gpsInfo}</p>}
    <Suspense fallback={<p>Memuat peta…</p>}><StoreMap point={point} onChange={choosePoint}/></Suspense>
    <div className="form-grid coordinate-fields">
-    <Field label="Latitude"><input name="latitude" type="number" step="any" min="-90" max="90" required value={lat} onChange={e=>{setLat(e.target.value);setPoint(coordinate(e.target.value,lng))}}/></Field>
-    <Field label="Longitude"><input name="longitude" type="number" step="any" min="-180" max="180" required value={lng} onChange={e=>{setLng(e.target.value);setPoint(coordinate(lat,e.target.value))}}/></Field>
+    <Field label="Latitude"><input name="latitude" type="number" step="any" min="-90" max="90" required value={lat} onChange={e=>{const p=coordinate(e.target.value,lng);setLat(e.target.value);setPoint(p);addressAction({type:'select',point:p})}}/></Field>
+    <Field label="Longitude"><input name="longitude" type="number" step="any" min="-180" max="180" required value={lng} onChange={e=>{const p=coordinate(lat,e.target.value);setLng(e.target.value);setPoint(p);addressAction({type:'select',point:p})}}/></Field>
    </div>
-    <Field label="Alamat lengkap"><textarea name="address" defaultValue={store?.address}/></Field>
+    <Field label="Alamat lengkap"><textarea name="address" autoComplete="street-address" value={mapAddress.address} onChange={e=>addressAction({type:'edit',value:e.target.value})}/></Field>
+    <div className="address-lookup">
+     <span className="hint" role="status">{mapAddress.status==='loading'?'Mencari alamat…':mapAddress.status==='error'?mapAddress.error:mapAddress.status==='ready'?(mapAddress.manual?'Alamat Anda tetap digunakan.':'Alamat dari peta. Periksa nomor rumah / RT / RW.'):'Pilih titik untuk mengisi alamat otomatis.'}</span>
+     {mapAddress.suggestion&&mapAddress.manual&&mapAddress.suggestion!==mapAddress.address&&<><p className="hint">{mapAddress.suggestion}</p><button type="button" onClick={()=>addressAction({type:'apply'})}>Gunakan alamat dari titik</button></>}
+     {point&&(mapAddress.status==='error'||mapAddress.status==='idle')&&<button type="button" onClick={()=>addressAction({type:'select',point})}>{mapAddress.status==='error'?'Coba lagi':'Isi dari titik'}</button>}
+     <a className="map-issue" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">Alamat © OpenStreetMap · Photon</a>
+    </div>
     <Field label="WhatsApp PIC"><input name="phone" type="tel" defaultValue={store?.phone}/></Field>
     <Field label="Catatan toko"><textarea name="note" defaultValue={store?.note}/></Field>
   </fieldset>

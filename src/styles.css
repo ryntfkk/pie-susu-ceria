@@ -165,6 +165,9 @@ textarea{min-height:64px;resize:vertical}
 .store-map{height:210px;width:100%;border-radius:7px;z-index:0}
 .ceria-map-pin span{display:block;width:26px;height:26px;background:#922e42;border:3px solid white;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px #0005}
 .map-issue{font-size:11px;color:#596776}
+.address-lookup{display:grid;gap:5px;margin:-4px 0 10px;min-width:0}
+.address-lookup .hint{margin:0;overflow-wrap:anywhere}
+.address-lookup button{justify-self:start;padding:6px 10px;font-size:12px}
 .store-media-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px}
 .store-photo,.photo-preview{display:block;width:100%;max-height:180px;object-fit:contain;border-radius:7px;background:#f5f5f5}
 .photo-preview{margin-bottom:8px}

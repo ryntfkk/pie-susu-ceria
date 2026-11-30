@@ -165,3 +165,11 @@ Jalankan `supabase/migrations/202611300010_remove_expiry.sql` sekali setelah 009
 ## Tombol Kembali
 
 Halaman operasional memakai tombol Kembali di kiri atas. Detail toko kembali ke daftar; halaman utama kembali ke beranda. Beranda tidak memiliki halaman induk sehingga tombol dinonaktifkan. Dialog memakai tombol yang sama pada header. Ringkasan transaksi/laporan kembali ke tahap pengisian dengan draft tetap ada; form edit inline ditutup tanpa menyimpan. Tombol tidak aktif selama penyimpanan. Rute yang belum disimpan meminta konfirmasi sebelum ditinggalkan.
+
+## Alamat otomatis dari koordinat
+
+Form toko mencari alamat ketika GPS, pin peta, atau koordinat diubah. Pencarian ditunda 1 detik setelah perubahan terakhir, dibatalkan jika titik berubah, dibatasi 8 detik, dan hasil disimpan sementara di memori browser (maksimal 100 titik selama 30 menit). Alamat yang diketik atau sudah tersimpan tidak ditimpa; hasil peta bisa dipakai melalui tombol **Gunakan alamat dari titik**. Kegagalan pencarian tidak menghalangi penyimpanan toko.
+
+Layanan bawaan adalah [Photon](https://github.com/komoot/photon), berdasarkan OpenStreetMap, tanpa API key. Server publik mengizinkan penggunaan wajar tetapi tidak menjamin ketersediaan; bukan untuk geocoding massal. Hanya koordinat yang dikirim ke layanan alamat. Tidak ada perubahan SQL atau environment wajib. Endpoint Photon alternatif bisa diatur melalui `VITE_REVERSE_GEOCODE_URL` di Vercel kemudian redeploy; endpoint harus mendukung HTTPS/CORS dan format Photon `/reverse`.
+
+Alamat adalah hasil pencarian data peta di sekitar titik (radius maksimal 200 meter), bukan verifikasi alamat pos. Nomor rumah, RT/RW, atau jalan yang belum tercatat perlu diperbaiki manual. Jika data lokal kosong, aplikasi meminta pengisian manual dan tidak mengarang alamat.
