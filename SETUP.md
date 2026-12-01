@@ -187,3 +187,8 @@ Form toko mencari alamat ketika GPS, pin peta, atau koordinat diubah. Pencarian 
 Layanan bawaan adalah [Photon](https://github.com/komoot/photon), berdasarkan OpenStreetMap, tanpa API key. Server publik mengizinkan penggunaan wajar tetapi tidak menjamin ketersediaan; bukan untuk geocoding massal. Hanya koordinat yang dikirim ke layanan alamat. Tidak ada perubahan SQL atau environment wajib. Endpoint Photon alternatif bisa diatur melalui `VITE_REVERSE_GEOCODE_URL` di Vercel kemudian redeploy; endpoint harus mendukung HTTPS/CORS dan format Photon `/reverse`.
 
 Alamat adalah hasil pencarian data peta di sekitar titik (radius maksimal 200 meter), bukan verifikasi alamat pos. Nomor rumah, RT/RW, atau jalan yang belum tercatat perlu diperbaiki manual. Jika data lokal kosong, aplikasi meminta pengisian manual dan tidak mengarang alamat.
+
+
+## Target total toko aktif (011)
+
+Jalankan `supabase/migrations/202612010011_retail_goals.sql` di Supabase SQL Editor setelah migrasi sebelumnya. Lalu owner membuka Pengaturan → Target toko retail, memilih bulan, jumlah target, dan deadline dalam bulan tersebut. Halaman Transaksi kunjungan menampilkan target bulan berjalan di atas peta. Belum ada target berarti belum diatur, bukan target nol. Semua toko aktif dihitung sekali, termasuk toko lama dan toko tanpa koordinat; peta hanya menampilkan yang berkoordinat. Jumlah adalah saldo aktif saat ini, bukan snapshot historis saat deadline. Target bulan lama tetap tersimpan dan dapat dipilih di Pengaturan. Salesman tidak dapat membaca atau mengubah target.

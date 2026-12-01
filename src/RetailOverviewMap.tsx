@@ -1,19 +1,26 @@
-import {useEffect,useRef} from 'react';
+import {useEffect,useRef,useState} from 'react';
+import {Expand,MapPin,X} from 'lucide-react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type {Row} from './lib';
 import {coordinate} from './storeMedia';
+import {StorePhoto} from './StoreDetails';
+import './RetailOverviewMap.css';
 export default function RetailOverviewMap({stores}:{stores:Row[]}){
- const box=useRef<HTMLDivElement>(null);
+ const box=useRef<HTMLDivElement>(null),map=useRef<L.Map|null>(null),bounds=useRef<L.LatLngBounds|null>(null);
+ const [selected,setSelected]=useState<string|null>(null),[interactive,setInteractive]=useState(false),[failed,setFailed]=useState(false);
+ const chosen=stores.find(s=>s.id===selected);
  useEffect(()=>{
   if(!box.current)return;
-  const map=L.map(box.current,{scrollWheelZoom:false}).setView([-2.5,118],4);
-  L.tileLayer(import.meta.env.VITE_MAP_TILE_URL||'https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+  const m=L.map(box.current,{scrollWheelZoom:false,dragging:false,touchZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,zoomControl:false}).setView([-2.5,118],4);map.current=m;
+  L.tileLayer(import.meta.env.VITE_MAP_TILE_URL||'https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).on('tileerror',()=>setFailed(true)).addTo(m);
   const points:L.LatLngTuple[]=[];
-  for(const store of stores){const p=coordinate(store.latitude,store.longitude);if(!p)continue;const pos:L.LatLngTuple=[p.lat,p.lng];points.push(pos);const label=document.createElement('div');const name=document.createElement('strong');name.textContent=store.name;label.append(name);const address=document.createElement('div');address.textContent=store.address||'';label.append(address);L.circleMarker(pos,{radius:6,color:store.active?'#922e42':'#687180',fillOpacity:.75,weight:2}).addTo(map).bindPopup(label)}
-  if(points.length)map.fitBounds(L.latLngBounds(points),{padding:[24,24],maxZoom:16});
-  const resize=new ResizeObserver(()=>map.invalidateSize());resize.observe(box.current);return()=>{resize.disconnect();map.remove()};
+  const shop='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 10h18l-2-6H5l-2 6Z M5 10v10h14V10 M9 20v-6h6v6 M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg>';
+  for(const store of stores){const p=coordinate(store.latitude,store.longitude);if(!p)continue;const pos:L.LatLngTuple=[p.lat,p.lng];points.push(pos);const label=document.createElement('span');label.textContent=store.name;const icon=L.divIcon({className:'retail-marker'+(store.active?'':' inactive'),html:'<span>'+shop+'</span>',iconSize:[36,44],iconAnchor:[18,40]});L.marker(pos,{icon,title:store.name,alt:'Toko '+store.name,riseOnHover:true}).addTo(m).bindTooltip(label,{direction:'top',offset:[0,-34]}).on('click',()=>setSelected(store.id))}
+  bounds.current=points.length?L.latLngBounds(points):null;if(bounds.current)m.fitBounds(bounds.current,{padding:[32,40],maxZoom:16});
+  const resize=new ResizeObserver(()=>m.invalidateSize());resize.observe(box.current);return()=>{resize.disconnect();m.remove();map.current=null};
  },[stores]);
+ useEffect(()=>{const m=map.current;if(!m)return;[m.dragging,m.touchZoom,m.doubleClickZoom,m.boxZoom,m.keyboard].forEach(h=>interactive?h.enable():h.disable());if(interactive){const zoom=L.control.zoom({position:'bottomright'}).addTo(m);return()=>{zoom.remove()}}},[interactive,stores]);
  const valid=stores.filter(s=>coordinate(s.latitude,s.longitude)).length;
- return <section className="panel"><div className="section-title"><h2>Peta semua toko retail</h2><small>{valid} titik · termasuk toko tanpa transaksi</small></div><div ref={box} style={{height:260,borderRadius:8,zIndex:0}} role="region" aria-label="Peta koordinat semua toko retail"/>{stores.length>valid&&<p className="hint">{stores.length-valid} toko belum memiliki koordinat valid.</p>}<p className="hint">Ketuk titik untuk melihat toko. Titik abu-abu adalah toko nonaktif.</p></section>;
+ return <section className="retail-map-panel"><div className="retail-map-heading"><div><h2><MapPin size={17}/>Sebaran toko</h2><small>{valid} toko di peta</small></div><div className="retail-map-controls"><button type="button" aria-pressed={interactive} onClick={()=>setInteractive(v=>!v)}>{interactive?'Selesai jelajah':'Jelajahi peta'}</button><button type="button" aria-label="Tampilkan semua toko" disabled={!valid} onClick={()=>{if(bounds.current)map.current?.fitBounds(bounds.current,{padding:[32,40],maxZoom:16})}}><Expand size={16}/></button></div></div><div ref={box} className={'retail-map-canvas'+(interactive?' interactive':'')} role="region" aria-label="Peta koordinat semua toko retail"/><div className="retail-map-legend"><span><i/>Aktif</span><span><i className="inactive"/>Nonaktif</span>{stores.length>valid&&<small>{stores.length-valid} toko tanpa koordinat</small>}</div>{failed&&<p className="retail-map-hint" role="status">Gambar peta belum termuat. Coba muat ulang halaman.</p>}{chosen?<div className="retail-map-selection"><StorePhoto key={chosen.id} path={chosen.photo_path} name={chosen.name} thumbnail/><div><strong>{chosen.name}</strong><p>{chosen.address||'Alamat belum diisi'}</p><small>{chosen.active?'Toko aktif':'Toko nonaktif'}</small></div><button className="icon-button" type="button" aria-label="Tutup detail titik" onClick={()=>setSelected(null)}><X size={17}/></button></div>:<p className="retail-map-hint">{valid?'Ketuk pin untuk melihat foto dan alamat toko.':'Belum ada toko dengan koordinat.'}</p>}</section>;
 }
