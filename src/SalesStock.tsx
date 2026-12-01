@@ -8,7 +8,7 @@ import {returnCounts,returnHasDifference,type ReturnDraft,type ReturnCount} from
 import './SalesStock.css';
 
 type Props={data:Data;uid:string;act:(action:string,payload:any,id?:string)=>Promise<any>;navigate?:(page:string)=>void};
-type Screen='overview'|'receive'|'start'|'closing';
+type Screen='overview'|'closing';
 const groups=[
  {prefix:'user:',title:'Sisa bawaan baru',hint:'Barang baru yang belum dititipkan.'},
  {prefix:'return_',title:'Retur',hint:'Titipan sebelumnya yang tidak laku dan diambil dari toko.'},
@@ -90,33 +90,43 @@ function Closing({data,uid,run,lots,act,onBack,onDone}:{data:Data;uid:string;run
  </div>;
 }
 export function SalesStock({data,uid,act,navigate}:Props){
- const [tab,setTab]=useState<'work'|'history'>('work'),[screen,setScreen]=useState<Screen>('overview'),[selected,setSelected]=useState<string|null>(null),[confirmed,setConfirmed]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[request,setRequest]=useState(()=>crypto.randomUUID());
+ const [tab,setTab]=useState<'work'|'history'>('work'),[screen,setScreen]=useState<Screen>('overview'),[notice,setNotice]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const requests=useRef(new Map<string,string>()),saving=useRef(false);
  const top=useRef<HTMLDivElement>(null),run=activeRun(data,uid),pending=pendingDispatches(data,uid),lots=ownStock(data,uid),cash=cashOutstanding(data,uid);
- const dispatch=pending.find(d=>d.id===selected);
  useEffect(()=>{top.current?.scrollIntoView({block:'start'})},[screen,tab]);
  useEffect(()=>{
   if(busy||screen==='overview')return;
   if(run?.status==='submitted'){setScreen('overview');setNotice('Laporan sudah terkirim. Tunggu owner menerima barang.');return}
-  if(screen==='receive'&&!dispatch){setScreen('overview');setNotice('Pengiriman sudah diproses atau dibatalkan. Catatan barang telah diperbarui.');return}
-  if(screen==='start'&&run){setScreen('overview');setNotice('Pekerjaan sudah dimulai. Catatan barang telah diperbarui.');return}
   if(screen==='closing'&&!run){setScreen('overview');setNotice('Pekerjaan ini sudah selesai. Laporan tersedia di Riwayat.');return}
-  if(screen==='start'&&pending.length>0){setScreen('overview');setNotice('Ada kiriman baru dari owner. Periksa dan terima barang terlebih dahulu.')}
- },[busy,screen,run?.status,dispatch?.id,pending.length]);
- const open=(next:Screen,id?:string)=>{setScreen(next);setSelected(id||null);setConfirmed(false);setNotice('');setError('');setRequest(crypto.randomUUID())};
- const save=async(action:string,payload:any)=>{if(busy)return;setBusy(true);setError('');try{await act(action,payload,request);setScreen('overview')}catch(e){setError((e as Error).message||'Belum tersimpan. Coba lagi.')}finally{setBusy(false)}};
- useBackHandler(()=>open('overview'),screen!=='overview'&&screen!=='closing',20,busy);
- useBackHandler(()=>setTab('work'),screen==='overview'&&tab==='history',20);
- const cashLink=<button type="button" className="sales-cash-link" onClick={()=>navigate?.('money')}><span>Uang belum disetor<b>{rupiah(cash)}</b></span><span>Setoran <ChevronRight size={16}/></span></button>;
+ },[busy,screen,run?.status]);
+ const open=(next:Screen)=>{if(saving.current)return;setScreen(next);setNotice('');setError('')};
+ const save=async(action:string,payload:any)=>{
+  if(saving.current||run?.status==='submitted')return;
+  const key=JSON.stringify({action,payload});
+  if(!requests.current.has(key))requests.current.set(key,crypto.randomUUID());
+  saving.current=true;setBusy(true);setError('');setNotice('');
+  try{await act(action,payload,requests.current.get(key)!);requests.current.delete(key);setScreen('overview');setNotice(action==='receive_start'?(run?'Tambahan barang diterima.':'Barang diterima. Anda sudah mulai kerja.'):'Anda sudah mulai kerja.')}
+  catch(e){setError((e as Error).message||'Belum tersimpan. Coba lagi.')}
+  finally{saving.current=false;setBusy(false)}
+ };
+ useBackHandler(()=>{},busy,1000,true);
+ useBackHandler(()=>setTab('work'),screen==='overview'&&tab==='history',20,busy);
+ const cashLink=<button type="button" className="sales-cash-link" disabled={busy} onClick={()=>navigate?.('money')}><span>Uang belum disetor<b>{rupiah(cash)}</b></span><span>Setoran <ChevronRight size={16}/></span></button>;
  if(screen==='closing'&&run?.status==='working')return <div className="sales-stock"><Closing key={run.id} data={data} uid={uid} run={run} lots={lots} act={act} onBack={()=>open('overview')} onDone={()=>open('overview')}/></div>;
  return <div className="sales-stock" ref={top}>
   {notice&&<p className="info" role="status">{notice}</p>}
-  {screen==='overview'?<div className="sales-tabs" aria-label="Barang dan laporan"><button type="button" aria-pressed={tab==='work'} onClick={()=>setTab('work')}>Pekerjaan saya</button><button type="button" aria-pressed={tab==='history'} onClick={()=>setTab('history')}>Riwayat</button></div>:null}
-  {screen==='overview'&&tab==='history'?<History data={data} uid={uid}/>:screen==='receive'&&dispatch?<section className="sales-box"><h2>Terima barang dari owner</h2><p>Cocokkan jumlah ini dengan barang yang diterima.</p>{dispatch.lines.map((line:any,i:number)=><div className="sales-line" key={i}><Lot data={data} line={line}/><strong>{line.qty} pcs</strong></div>)}<div className="sales-line sales-receive-total"><b>Total diterima</b><b>{sumQty(dispatch.lines)} pcs</b></div><label className="sales-confirm"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/><span>Jumlah barang sudah sesuai.</span></label><p>Kalau berbeda, minta owner memperbaiki pengiriman dahulu.</p>{error&&<p className="error" role="alert">{error}</p>}<div className="sales-action-bar"><button className="primary" disabled={busy||!confirmed} onClick={()=>void save('receive_start',{dispatch_id:dispatch.id})}>{busy?'Menyimpan…':run?'Terima tambahan barang':'Terima & mulai kerja'}</button></div></section>:screen==='start'?<section className="sales-box"><h2>Mulai kerja</h2>{lots.length?<><p>Saldo barang berikut akan tercatat sebagai bawaan awal Anda.</p><StockBreakdown data={data} lots={lots}/></>:<p>Anda bisa mengunjungi toko untuk menagih atau mengambil retur, meski belum membawa barang baru.</p>}{lots.length>0&&<p>Jika jumlah berbeda, catat hasil hitung fisik saat lapor pulang.</p>}{error&&<p className="error" role="alert">{error}</p>}<div className="sales-action-bar"><button className="primary" disabled={busy} onClick={()=>void save('start',{})}>{busy?'Menyimpan…':'Mulai kerja'}</button></div></section>:<>
+  {error&&<p className="error" role="alert">{error}</p>}
+  {screen==='overview'?<div className="sales-tabs" aria-label="Barang dan laporan"><button type="button" disabled={busy} aria-pressed={tab==='work'} onClick={()=>setTab('work')}>Pekerjaan saya</button><button type="button" disabled={busy} aria-pressed={tab==='history'} onClick={()=>setTab('history')}>Riwayat</button></div>:null}
+  {screen==='overview'&&tab==='history'?<History data={data} uid={uid}/>:<>
    {run?.status==='submitted'?<><section className="sales-box sales-next"><span className="sales-status"><Check size={16}/>Laporan terkirim</span><h2>Serahkan barang ke owner</h2><p>{sumQty(run.closing||[])} pcs dilaporkan pulang. Tunggu owner memeriksa dan menerima barang.</p><details className="sales-history"><summary>Lihat laporan yang dikirim</summary><Report data={data} run={run}/></details></section>{cashLink}</>:<>
-    <section className="sales-box sales-next">
-     {pending.length>0?<><span className="sales-status">{run?'Tambahan barang':'Barang siap diterima'}</span><h2>{sumQty(pending[0].lines)} pcs dari owner</h2><p>{pending[0].lines.map((l:any)=>productName(data,l.batch_id)+': '+l.qty+' pcs').join(' · ')}</p><button className="primary" onClick={()=>open('receive',pending[0].id)}>Periksa & terima barang</button>{pending.length>1&&<small>Masih ada {pending.length-1} pengiriman berikutnya.</small>}</>:run?.status==='working'?<><div className="sales-heading"><span className="sales-status">Sedang bekerja</span><small>Mulai {stamp(run.opened_at)}</small></div><h2>Sudah selesai keliling?</h2><p>Hitung sisa bawaan dan retur, lalu kirim laporan ke owner.</p><button className="primary" onClick={()=>open('closing')}>Buat laporan pulang</button><button className="text-button" onClick={()=>navigate?.('stores')}>Lanjut kunjungi toko</button></>:<><h2>{lots.length?'Mulai dengan saldo bawaan':'Belum mulai kerja'}</h2><p>{lots.length?'Bawaan yang tercatat akan menjadi stok awal kerja.':'Belum ada kiriman dari owner. Anda tetap bisa mulai untuk menagih atau mengambil retur.'}</p><button className="primary" onClick={()=>open('start')}>Mulai kerja</button></>}
-    </section>
-    <StockBreakdown data={data} lots={lots}/>{cashLink}
+    {pending.length>0?pending.map(dispatch=><section className="sales-box sales-next sales-receipt" key={dispatch.id}>
+     <div className="sales-heading"><h2>{run?'Tambahan barang':'Barang dari owner'}</h2><small>{stamp(dispatch.created_at)}</small></div>
+     {dispatch.lines.map((line:any,i:number)=><div className="sales-line" key={i}><Lot data={data} line={line}/><strong>{line.qty} pcs</strong></div>)}
+     <div className="sales-line sales-receive-total"><b>Total diterima</b><b>{sumQty(dispatch.lines)} pcs</b></div>
+     <p className="hint">Terima jika jumlah sesuai. Jika berbeda, minta owner memperbaikinya.</p>
+     <button className="primary" disabled={busy} onClick={()=>void save('receive_start',{dispatch_id:dispatch.id})}>{busy?'Menyimpan…':run?'Terima tambahan':'Terima & mulai kerja'}</button>
+    </section>):run?.status==='working'?<section className="sales-box sales-next"><div className="sales-heading"><span className="sales-status">Sedang bekerja</span><small>Mulai {stamp(run.opened_at)}</small></div><button className="primary" disabled={busy} onClick={()=>navigate?.('dashboard')}>Buka rute hari ini</button><button disabled={busy} onClick={()=>open('closing')}>Buat laporan pulang</button></section>:<section className="sales-box sales-next"><h2>Mulai kerja</h2>{lots.length?<><p>Barang berikut menjadi stok awal Anda.</p>{lots.map(line=><div className="sales-line" key={line.id}><div><Lot data={data} line={line}/><small>{category(line.location)}</small></div><strong>{line.qty} pcs</strong></div>)}</>:<p>Belum ada kiriman. Anda bisa mulai untuk menagih atau mengambil retur.</p>}<button className="primary" disabled={busy} onClick={()=>void save('start',{})}>{busy?'Menyimpan…':'Mulai kerja'}</button></section>}
+    {(run||pending.length>0)&&<StockBreakdown data={data} lots={lots}/>} {cashLink}
    </>}
   </>}
  </div>;

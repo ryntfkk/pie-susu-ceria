@@ -1,0 +1,7 @@
+import {it,expect} from 'vitest';
+import {routeDraft,syncRouteDraft,editRouteDraft,type RouteSnapshot} from '../src/weeklyRouteDraft';
+const base:RouteSnapshot={key:'sales:1',id:'route',version:1,stores:['one','two'],available:['one','two']};
+it('preserves unsaved ordering on remote change and records conflict',()=>{const draft=editRouteDraft(routeDraft(base),['two','one']);const merged=syncRouteDraft(draft,{...base,version:2,stores:['one']});expect(merged.chosen).toEqual(['two','one']);expect(merged.base.version).toBe(1);expect(merged.dirty).toBe(true);expect(merged.conflict).toBe(true)});
+it('refreshes clean draft when revoked assignments remove stops without changing version',()=>{expect(syncRouteDraft(routeDraft(base),{...base,stores:['two'],available:['two']}).chosen).toEqual(['two'])});
+it('flags a dirty assignment change and does not carry drafts between weekdays',()=>{const dirty=editRouteDraft(routeDraft(base),['two','one']);expect(syncRouteDraft(dirty,{...base,available:['two']}).conflict).toBe(true);const other={...base,key:'sales:2',stores:[]};expect(syncRouteDraft(dirty,other)).toEqual(routeDraft(other))});
+it('clears dirty state after restoring original order and ignores unchanged refresh',()=>{const original=routeDraft(base);expect(syncRouteDraft(original,{...base})).toBe(original);expect(editRouteDraft(editRouteDraft(original,['two','one']),['one','two']).dirty).toBe(false)});

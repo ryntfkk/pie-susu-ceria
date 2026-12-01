@@ -126,3 +126,74 @@ it('unpaid sale carries to next visit and cash pays previous debt plus new sale'
  expect((await rows('select sum(total-paid)::int debt from invoices where store_id=$1',[store]))[0].debt).toBe(0);
  expect((await rows('select amount,method,confirmed from payments where store_id=$1',[store]))[0]).toMatchObject({amount:42000,method:'cash',confirmed:true});
 });
+
+it('six workdays conserve inventory and settle shared-store debt across two salesmen after migration 010',async()=>{
+ await db.exec('reset role');
+ await db.exec(readFileSync('supabase/migrations/202611300010_remove_expiry.sql','utf8').replace(/^begin;/,'').replace(/commit;\s*$/,''));
+ await login(owner);
+ await cmd('assign',{store_id:store,salesman_id:b,enabled:true});
+ // Product costs remain private and each intake retains its own HPP snapshot.
+ await rpc('inventory_manage','product_update',{id:product,name:'Pie',price:1500,cost:900,active:true});
+ const intakeId=randomUUID(),intake={product_id:product,received_on:'2026-11-30',qty:5};
+ const incoming=await rpc('inventory_manage','stock_in',intake,intakeId);
+ expect(await rpc('inventory_manage','stock_in',intake,intakeId)).toEqual(incoming);
+ expect((await rows('select expires_on from batches where id=$1',[incoming.id]))[0].expires_on).toBeNull();
+ expect((await rows('select cost from batch_costs where batch_id=$1',[warehouse.batch_id]))[0].cost).toBe(800);
+ expect((await rows('select cost from batch_costs where batch_id=$1',[incoming.id]))[0].cost).toBe(900);
+ await login(a);expect(await rows('select * from product_costs')).toHaveLength(0);
+ // Mon: first consignment. Tue: debt. Wed: another salesman collects it with
+ // the new sale. Thu-Sat: normal visits. Every evening closes the stock run.
+ const leftovers=[null,2,5,0,1,4],cash=[0,0,49500,30000,28500,24000];
+ const cashByActor=new Map([[a,0],[b,0]]);
+ for(let day=0;day<6;day++){
+  const actor=day%2===0?a:b;
+  await login(owner);const shipId=randomUUID(),shipping={actor_id:actor,lines:[{stock_id:warehouse.id,qty:60}]};
+  const sent=await flow('dispatch',shipping,shipId);expect(await flow('dispatch',shipping,shipId)).toEqual(sent);
+  await login(actor);const receiveId=randomUUID(),run=await flow('receive_start',{dispatch_id:sent.id},receiveId);
+  expect(await flow('receive_start',{dispatch_id:sent.id},receiveId)).toEqual(run);
+  expect((await rows('select opening from stock_runs where id=$1',[run.id]))[0].opening.reduce((n:number,s:any)=>n+s.qty,0)).toBe(60);
+  const own=(await rows('select * from stock where location=$1 and batch_id=$2',['user:'+actor,warehouse.batch_id]))[0];
+  const retail=(await rows('select * from stock where location=$1 and qty>0',['store:'+store]))[0];
+  const version=(await rows('select version from stores where id=$1',[store]))[0].version;
+  const visit={store_id:store,version,counts:retail?[{stock_id:retail.id,physical:leftovers[day],returned:leftovers[day],damaged:0,loss:0}]:[],deliveries:[{stock_id:own.id,qty:20}],payment:cash[day],method:'cash'};
+  const visitId=randomUUID(),recorded=await cmd('visit',visit,visitId);
+  expect(await cmd('visit',visit,visitId)).toEqual(recorded);
+  expect(recorded.total).toBe(day===0?0:(20-Number(leftovers[day]))*1500);
+  await expect(cmd('visit',visit)).rejects.toThrow('Saldo toko berubah');
+  expect((await rows('select sum(qty)::int qty from stock where location=$1',['store:'+store]))[0].qty).toBe(20);
+  if(day===1)expect((await rows('select sum(total-paid)::int debt from invoices where store_id=$1',[store]))[0].debt).toBe(27000);
+  if(day===2)expect((await rows('select sum(total-paid)::int debt from invoices where store_id=$1',[store]))[0].debt).toBe(0);
+  cashByActor.set(actor,cashByActor.get(actor)!+cash[day]);
+  const custody=(await rows('select * from stock where qty>0 and location=any($1)',[['user:'+actor,'return_good:'+actor,'return_bad:'+actor]]));
+  const closing={run_id:run.id,counts:custody.map(s=>({stock_id:s.id,expected:s.qty,qty:s.qty,damaged:0}))},closeId=randomUUID();
+  await flow('submit',closing,closeId);await flow('submit',closing,closeId);
+  await expect(flow('start')).rejects.toThrow('Tunggu');
+  await login(owner);const receipt={run_id:run.id,counts:custody.map(s=>({stock_id:s.id,received:s.qty,restock:s.location==='user:'+actor?s.qty:0}))},receiptId=randomUUID();
+  await flow('accept_return',receipt,receiptId);await flow('accept_return',receipt,receiptId);
+  expect((await rows('select status from stock_runs where id=$1',[run.id]))[0].status).toBe('closed');
+  expect((await rows('select coalesce(sum(qty),0)::int qty from stock where location=any($1)',[['user:'+actor,'return_good:'+actor,'return_bad:'+actor]]))[0].qty).toBe(0);
+ }
+ await login(owner);
+ expect((await rows('select qty from stock where id=$1',[warehouse.id]))[0].qty).toBe(380);
+ expect((await rows('select sum(qty)::int qty from stock where batch_id=$1 and location=$2',[warehouse.batch_id,'quarantine']))[0].qty).toBe(12);
+ expect((await rows('select sum(qty)::int qty from stock_events where batch_id=$1 and kind=$2',[warehouse.batch_id,'sale']))[0].qty).toBe(88);
+ expect((await rows('select sum(qty)::int qty from stock where batch_id=$1',[warehouse.batch_id]))[0].qty).toBe(412);
+ expect((await rows('select sum(total)::int total,sum(total-paid)::int debt from invoices where store_id=$1',[store]))[0]).toMatchObject({total:132000,debt:0});
+ expect(await rows('select * from visits where store_id=$1',[store])).toHaveLength(6);
+ // Cash settlement is separate from the already closed goods reports.
+ for(const actor of [a,b]){
+  await login(actor);const amount=cashByActor.get(actor)!;const handoverId=randomUUID();
+  await cmd('handover',{amount},handoverId);await cmd('handover',{amount},handoverId);
+  const handover=(await rows('select * from handovers where actor_id=$1 and status=$2',[actor,'pending']))[0];
+  await login(owner);const acceptId=randomUUID();await cmd('accept_handover',{id:handover.id,received:amount},acceptId);await cmd('accept_handover',{id:handover.id,received:amount},acceptId);
+ }
+ expect((await rows("select sum(amount-handed)::int cash from payments where method='cash'"))[0].cash).toBe(0);
+ expect((await rows('select sum(amount)::int total from payment_allocations'))[0].total).toBe(132000);
+ await cmd('assign',{store_id:store,salesman_id:a,enabled:false});
+ await login(a);expect(await rows('select * from stores where id=$1',[store])).toHaveLength(0);
+ expect(await rows('select * from visits where actor_id=$1',[a])).toHaveLength(3);
+ await expect(rpc('inventory_manage','stock_in',intake)).rejects.toThrow('Hanya owner');
+ await login(owner);await rpc('owner_manage','profile_update',{id:a,name:'Sales A',active:false});
+ await login(a);await expect(flow('start')).rejects.toThrow('Akun tidak aktif');
+ await login(b);expect(await rows('select * from stores where id=$1',[store])).toHaveLength(1);
+},30000);

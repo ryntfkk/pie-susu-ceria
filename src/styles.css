@@ -3,6 +3,8 @@
 /* Compact operational layout. Keep input text at 16px for mobile focus/zoom. */
 :root{font-family:'DM Sans',system-ui,sans-serif;color:#242b35;background:#f6f7f9;font-synthesis:none;font-size:14px;line-height:1.4;--brand:#922e42;--line:#e9ebef;--muted:#687180;--sidebar-width:200px;--panel-space:12px;--gap:10px;--dialog-pad:14px}
 *{box-sizing:border-box}
+.form-content{display:contents;border:0;padding:0;margin:0;min-width:0}
+.app-content{display:contents;border:0;padding:0;margin:0;min-width:0}
 body{margin:0}
 button,input,select,textarea{font:inherit}
 button,.button{min-height:32px;border:1px solid #dfe2e7;background:white;border-radius:6px;padding:5px 10px;color:#353e4b;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;font-weight:600;font-size:13px;line-height:1.35;max-width:100%}

@@ -1,9 +1,21 @@
-import {useState,type ReactNode} from 'react';
+import {useRef,useState,type ReactNode} from 'react';
 import {useBackHandler} from './BackNavigation';
 import {refill} from './refill';
 import {type Row,rupiah,saleCount} from './lib';
+import {formAttempt,uncertainResponse} from './formAttempt';
 export function Field({label,children}:{label:string;children:ReactNode}){return <label className="field"><span>{label}</span>{children}</label>}
-export function Form({children,onSubmit,label='Simpan',className,noValidate=false}:{children:ReactNode;onSubmit:(d:FormData)=>Promise<void>;label?:string;className?:string;noValidate?:boolean}){const [busy,setBusy]=useState(false);const [err,setErr]=useState('');useBackHandler(()=>{},busy,1000,true);return <form className={className} noValidate={noValidate} onSubmit={async e=>{e.preventDefault();if(busy)return;setBusy(true);setErr('');try{await onSubmit(new FormData(e.currentTarget))}catch(e){setErr(e instanceof Error?e.message:(e as any)?.message||'Gagal menyimpan')}finally{setBusy(false)}}}>{children}<div className="form-actions">{err&&<p role="alert" className="error">{err}</p>}<button type="submit" className="primary wide" disabled={busy}>{busy?'Menyimpan…':label}</button></div></form>}
+export function Form({children,onSubmit,label='Simpan',className,noValidate=false}:{children:ReactNode;onSubmit:(d:FormData)=>Promise<void>;label?:string;className?:string;noValidate?:boolean}){
+ const [busy,setBusy]=useState(false),[err,setErr]=useState(''),[uncertain,setUncertain]=useState(false),attempt=useRef<(()=>Promise<void>)|null>(null),saving=useRef(false);
+ useBackHandler(()=>{},busy||uncertain,1000,true);
+ return <form className={className} noValidate={noValidate} onSubmit={async e=>{
+  e.preventDefault();if(saving.current)return;
+  if(!attempt.current)attempt.current=formAttempt(onSubmit,new FormData(e.currentTarget));
+  saving.current=true;setBusy(true);setErr('');
+  try{await attempt.current();attempt.current=null;setUncertain(false)}
+  catch(error){const unknown=uncertainResponse(error);setUncertain(unknown);if(!unknown)attempt.current=null;setErr(error instanceof Error?error.message:(error as any)?.message||'Gagal menyimpan')}
+  finally{saving.current=false;setBusy(false)}
+ }}><fieldset className="form-content" disabled={busy||uncertain}>{children}</fieldset><div className="form-actions">{err&&<p role="alert" className="error">{uncertain?'Status penyimpanan belum pasti. Coba lagi dengan data yang sama.':err}</p>}<button type="submit" className="primary wide" disabled={busy}>{busy?'Menyimpan…':uncertain?'Periksa penyimpanan':label}</button></div></form>
+}
 export function Visit({store,stock,carried,product,debt,owner,onSave}:{store:Row;stock:Row[];carried:Row[];product:(id:string)=>string;debt:number;owner:boolean;onSave:(p:unknown,id:string)=>Promise<void>}){
  const first=stock.length===0&&debt===0;
  const [countInputs,setCounts]=useState<any[]>(stock.map(s=>({stock_id:s.id,physical:s.qty,damaged:0,returned:s.qty,loss:0})));const [desired,setDesired]=useState<Record<string,number|''>>({});const [adding,setAdding]=useState(true);const [delivery,setDelivery]=useState<Record<string,number|''>>(()=>refill(stock,carried).delivery);const [payAll,setPayAll]=useState(true);const method='cash',reference='';const [note,setNote]=useState('');const [review,setReview]=useState(false);const [req]=useState(crypto.randomUUID());
@@ -16,6 +28,7 @@ export function Visit({store,stock,carried,product,debt,owner,onSave}:{store:Row
  const payment=payAll?debt+total:0;
  const delivered=Object.values(delivery).reduce<number>((n,q)=>n+Number(q),0);
  const planned=refill(stock,carried,numericDesired(desired));
+ if(!invalid&&Object.values(planned.shortage).some(qty=>qty>0))invalid='Bawaan tidak cukup. Sesuaikan jumlah isi ulang.';
  const changeRefill=(id:string,qty:number|'')=>{const next={...desired,[id]:qty};setDesired(next);setDelivery(refill(stock,carried,numericDesired(next)).delivery)};
  const returnedGood=counts.reduce((n,c)=>n+c.returned,0),returnedBad=counts.reduce((n,c)=>n+c.damaged,0);
  const payload={store_id:store.id,version:store.version,counts,deliveries:Object.entries(delivery).filter(([,qty])=>Number(qty)>0).map(([stock_id,qty])=>({stock_id,qty:Number(qty)})),payment,method,reference,note};

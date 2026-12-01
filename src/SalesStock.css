@@ -12,6 +12,8 @@
 .sales-tabs button{flex:1;background:transparent;border:0;border-radius:0;border-bottom:2px solid transparent;color:var(--muted)}
 .sales-tabs button[aria-pressed=true]{color:var(--brand);border-bottom-color:var(--brand)}
 .sales-next>.primary{width:100%;margin-top:2px}
+.sales-next>button:not(.text-button){width:100%;margin-top:6px}
+.sales-receipt>.hint{font-size:12px;margin:8px 0 4px}
 .sales-next>.text-button{width:100%;justify-content:center;margin-top:4px}
 .sales-next>small{margin-top:8px}
 .sales-status{display:inline-flex;align-items:center;gap:5px;color:var(--brand);font-size:13px;font-weight:700;margin-bottom:5px}

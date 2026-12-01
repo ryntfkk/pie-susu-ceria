@@ -168,6 +168,20 @@ Halaman operasional memakai tombol Kembali di kiri atas. Detail toko kembali ke 
 
 ## Alamat otomatis dari koordinat
 
+## Audit MVP dan transaksi owner — 1 Desember 2026
+
+Menu owner **Transaksi kunjungan** menampilkan semua kunjungan, termasuk titipan tanpa penjualan. Peta menampilkan semua toko berkoordinat, tidak terbatas pada filter transaksi. Filter tanggal, pencatat, nama toko dan status tagihan, detail per kunjungan, serta CSV tersedia. Saldo invoice adalah saldo saat ini; pembayaran saat kunjungan tidak disamakan dengan penjualan karena dapat mencakup utang lainnya. Arsip yang tidak cukup lengkap diberi status tidak tersedia. Tidak ada migrasi baru untuk pembaruan ini; prasyarat database tetap 001–010.
+
+Alur MVP: owner membuat produk dengan harga dan HPP manual → mencatat stok gudang → memilih sales dan jumlah lalu Kirim → sales mencocokkan barang dan menekan Terima & mulai kerja → titip pertama tanpa tagihan → kunjungan berikutnya menghitung sisa, menarik seluruh sisa sebagai retur, menagih hanya yang terjual, dan mengisi ulang → sales menghitung barang pulang → owner menerima dan memeriksa → setoran kas dikonfirmasi terpisah. Tanpa kiriman, Mulai kerja cukup satu tindakan. Pemeriksaan fisik pulang tidak dihapus.
+
+Regresi enam sesi bergantian sales A/B dengan toko bersama: 500 stok awal = 380 gudang + 20 toko + 12 retur + 88 terjual. Penjualan dan kas diselesaikan Rp132.000; piutang dan kas belum disetor nol. Termasuk utang yang dibayar pada kunjungan berikutnya, request diulang, versi toko basi, pencabutan akses, dan akun nonaktif. Uji menggunakan PGlite berurutan, bukan transaksi bersamaan pada Supabase produksi.
+
+Perbaikan audit: penyelesaian kunjungan berdasarkan tanggal/aktor, bukan run aktif; draft rute tidak ditimpa diam-diam; kuantitas isi ulang harus sesuai bawaan; retry form mempertahankan percobaan semula saat jaringan gagal; data gagal dimuat memblokir transaksi baru hingga refresh; pengiriman owner tidak mengubah payload saat retry. Halaman transaksi dimuat terpisah agar tidak membebani awal aplikasi salesman.
+
+Pertahankan untuk MVP: produk/HPP, toko/foto/koordinat, penugasan beberapa sales, rute mingguan, stok masuk/kirim/terima, kunjungan, piutang, kas, laporan pulang, koreksi owner dengan alasan, transaksi dan ekspor. Singkirkan dari alur utama: layar penerimaan ganda, checkbox konfirmasi berulang, pemilihan hari kiriman yang tidak memengaruhi stok, panel transfer kosong. Produksi, resep, kedaluwarsa, dan target stok tetap tidak ditampilkan. Arsip lama tidak dihapus. Pengaturan yang hanya menampilkan nama akun dan laporan ekspor yang tumpang tindih dapat digabung pada iterasi berikutnya.
+
+Verifikasi produksi yang masih perlu dilakukan: login dua role, unggah foto dari HP, izin GPS, tile peta, drag rute sentuh, dan konkurensi dua koneksi nyata. Audit kode/tests tidak membuktikan konfigurasi RLS/migrasi di proyek live identik dengan repositori. Harga/HPP baru berlaku pada stok masuk baru; snapshot batch lama dipertahankan untuk riwayat.
+
 Form toko mencari alamat ketika GPS, pin peta, atau koordinat diubah. Pencarian ditunda 1 detik setelah perubahan terakhir, dibatalkan jika titik berubah, dibatasi 8 detik, dan hasil disimpan sementara di memori browser (maksimal 100 titik selama 30 menit). Alamat yang diketik atau sudah tersimpan tidak ditimpa; hasil peta bisa dipakai melalui tombol **Gunakan alamat dari titik**. Kegagalan pencarian tidak menghalangi penyimpanan toko.
 
 Layanan bawaan adalah [Photon](https://github.com/komoot/photon), berdasarkan OpenStreetMap, tanpa API key. Server publik mengizinkan penggunaan wajar tetapi tidak menjamin ketersediaan; bukan untuk geocoding massal. Hanya koordinat yang dikirim ke layanan alamat. Tidak ada perubahan SQL atau environment wajib. Endpoint Photon alternatif bisa diatur melalui `VITE_REVERSE_GEOCODE_URL` di Vercel kemudian redeploy; endpoint harus mendukung HTTPS/CORS dan format Photon `/reverse`.

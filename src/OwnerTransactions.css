@@ -1,0 +1,18 @@
+.transaction-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px;align-items:end}
+.transaction-filters>label{display:grid;gap:4px;font-size:12px;color:var(--muted);min-width:0}
+.transaction-filters input,.transaction-filters select{width:100%;min-width:0;margin:0}
+.transaction-search{grid-column:span 2}
+.transaction-period{display:flex;gap:6px;flex-wrap:wrap}
+.transaction-totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.transaction-totals>div{background:white;border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}
+.transaction-totals b{font-size:17px;display:block;margin-top:4px;overflow-wrap:anywhere}
+.transaction-table td{vertical-align:top;font-variant-numeric:tabular-nums}.transaction-table td:first-child{min-width:128px}.transaction-table td:nth-child(2){min-width:140px}.transaction-table td small{margin-top:3px}
+.transaction-cards{display:none}.transaction-pagination{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;padding-top:12px}.transaction-pagination>div{display:flex;gap:8px;align-items:center}.transaction-pagination span{font-size:12px}.transaction-empty{padding:20px 4px;text-align:center}
+.transaction-identity{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}.transaction-identity h2{margin-top:3px;overflow-wrap:anywhere}.transaction-id{margin-top:12px;font-size:10px;overflow-wrap:anywhere}
+.transaction-money{margin:0}.transaction-money>div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line)}.transaction-money dt{color:var(--muted)}.transaction-money dd{margin:0;font-weight:600;text-align:right;flex-shrink:0}.transaction-current-debt{display:flex;align-items:center;justify-content:space-between;gap:12px}.transaction-current-debt small{margin-top:3px}.transaction-current-debt>b{white-space:nowrap}.transaction-note{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:700px){
+ .transaction-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.transaction-search,.transaction-period{grid-column:span 2}
+ .transaction-totals{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.transaction-totals b{font-size:16px}
+ .transaction-table{display:none}.transaction-cards{display:grid;gap:8px}.transaction-card{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:10px;text-align:left;min-width:0;width:100%}.transaction-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.transaction-card-top strong{overflow-wrap:anywhere}.transaction-card-meta{color:var(--muted);font-size:11px;font-weight:400}.transaction-card-amount{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:11px;font-weight:400;color:var(--muted)}.transaction-card-amount b{display:block;font-size:14px;color:#242b35;overflow-wrap:anywhere}.transaction-card-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10px;font-weight:400;color:var(--muted)}
+ .transaction-identity{grid-template-columns:1fr 1fr}.transaction-identity>div:first-child{grid-column:span 2}.transaction-money{font-size:12px}.transaction-current-debt{flex-wrap:wrap}.transaction-pagination>div{width:100%;justify-content:space-between}
+}
