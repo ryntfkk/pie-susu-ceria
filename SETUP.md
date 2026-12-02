@@ -192,3 +192,14 @@ Alamat adalah hasil pencarian data peta di sekitar titik (radius maksimal 200 me
 ## Target total toko aktif (011)
 
 Jalankan `supabase/migrations/202612010011_retail_goals.sql` di Supabase SQL Editor setelah migrasi sebelumnya. Lalu owner membuka Pengaturan → Target toko retail, memilih bulan, jumlah target, dan deadline dalam bulan tersebut. Halaman Transaksi kunjungan menampilkan target bulan berjalan di atas peta. Belum ada target berarti belum diatur, bukan target nol. Semua toko aktif dihitung sekali, termasuk toko lama dan toko tanpa koordinat; peta hanya menampilkan yang berkoordinat. Jumlah adalah saldo aktif saat ini, bukan snapshot historis saat deadline. Target bulan lama tetap tersimpan dan dapat dipilih di Pengaturan. Salesman tidak dapat membaca atau mengubah target.
+
+
+## Riwayat stok dan laporan pulang barang + uang (012)
+
+Jalankan `supabase/migrations/202612020012_stock_history_cash_close.sql` di Supabase SQL Editor setelah migrasi terdahulu, lalu refresh web. Tidak ada environment baru. Sebelum migrasi tersedia, laporan gabungan dan pemusnahan menampilkan petunjuk aktivasi; jangan memakai laporan pulang baru sebelum SQL dipasang.
+
+Owner → Riwayat stok: semua event tersedia dengan produk/lot, waktu, pelaku, asal/tujuan dan jumlah. Sejak 012 setiap perpindahan menyimpan saldo sebelum/sesudah, harga stok, dan alasan dari tindakan. Koreksi owner melalui Edit stok tetap mewajibkan alasan; pemusnahan dari gudang/retur lewat Catat pemusnahan juga mewajibkan alasan dan pengecekan saldo. Event lama dipertahankan; saldo sebelum/sesudah dan alasan yang tidak direkam dahulu tidak direkayasa. Tidak ada tombol edit/hapus event.
+
+Sales → Buat laporan pulang: isi fisik barang dan jumlah uang diserahkan, default seluruh kas belum disetor dari semua sesi. Kekurangan setoran wajib diberi alasan. Kirim laporan barang & uang membuat satu pengajuan kas terkait laporan, menggunakan ulang pengajuan lama yang masih pending tanpa menjumlahkannya lagi. Pengajuan tidak mengurangi kas. Owner → Terima barang & uang: hitung barang, uang yang benar-benar diterima, dan alasan selisih. Keduanya diproses dalam satu transaksi database. Kas hanya berkurang sebesar uang diterima; sisanya menjadi tanggungan sales dan muncul pada sesi berikutnya. Tagihan toko tidak berubah karena serah-terima kas.
+
+Laporan pulang lama yang belum memiliki snapshot uang tetap memakai penerimaan barang lama dan pengajuan kas terpisah. Pengajuan yang sudah terkait laporan baru tidak boleh dikonfirmasi kembali di menu uang. Saldo uang nol tidak membuat setoran fiktif. Retry memakai request ID yang sama dan tidak menggandakan stok/setoran. Pengujian mencakup kas 27.000 → sales melaporkan 25.000 → owner menerima 24.000 → sisa tanggungan 3.000, serta koreksi stok, pemusnahan, akses lintas sales, dan rollback kegagalan.

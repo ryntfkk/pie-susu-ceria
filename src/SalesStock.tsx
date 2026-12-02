@@ -35,6 +35,7 @@ function Report({data,run}:{data:Data;run:Row}){
   {(run.closing||[]).map((line:any)=>{const receipt=(run.receipt||[]).find((r:any)=>r.stock_id===line.stock_id);return <div className="sales-report-item" key={line.stock_id}><small>{category(line.location)}</small><div className="sales-line"><Lot data={data} line={line}/><strong>{line.qty} pcs</strong></div><small>Catatan sistem {line.expected}{receipt?' · diterima owner '+receipt.received:''}</small></div>})}
   {!(run.closing||[]).length&&<p>Tidak ada barang dibawa pulang.</p>}
   <dl className="sales-summary-list"><div><dt>Penjualan toko</dt><dd>{rupiah(totals.salesValue)}</dd></div><div><dt>Tunai diterima</dt><dd>{rupiah(totals.cashCollected)}</dd></div>{totals.transferPending>0&&<div><dt>Transfer belum dikonfirmasi</dt><dd>{rupiah(totals.transferPending)}</dd></div>}</dl>
+  {run.cash_due!=null&&<dl className="sales-summary-list"><div><dt>Uang belum disetor saat pulang</dt><dd>{rupiah(run.cash_due)}</dd></div><div><dt>Setoran dilaporkan</dt><dd>{rupiah(run.cash_declared)}</dd></div><div><dt>Diterima owner</dt><dd>{run.cash_received==null?'Menunggu':rupiah(run.cash_received)}</dd></div></dl>}
   {run.note&&<p><b>Catatan Anda:</b> {run.note}</p>}{run.owner_note&&<p><b>Catatan owner:</b> {run.owner_note}</p>}
  </div>;
 }
@@ -49,6 +50,8 @@ function Closing({data,uid,run,lots,act,onBack,onDone}:{data:Data;uid:string;run
  useBackHandler(()=>{if(step==='review'){setStep('count');setError('')}else onBack()},true,40,busy);
  const heading=useRef<HTMLHeadingElement>(null);
  useEffect(()=>{heading.current?.focus();heading.current?.scrollIntoView({block:'start'})},[step]);
+ const cash=cashOutstanding(data,uid),[cashExpected,setCashExpected]=useState(cash),[cashDeclared,setCashDeclared]=useState(String(cash));
+ const cashStale=cash!==cashExpected;
  const pending=pendingDispatches(data,uid).length>0;
  const current=ownStock(data,uid);
  const stale=current.some(s=>!snapshot.some(x=>x.id===s.id&&x.qty===s.qty))||snapshot.some(s=>(data.stock.find(x=>x.id===s.id)?.qty??0)!==s.qty);
@@ -56,36 +59,39 @@ function Closing({data,uid,run,lots,act,onBack,onDone}:{data:Data;uid:string;run
  let counted:ReturnCount[]=[];try{counted=returnCounts(snapshot,draft)}catch{/* Empty required fields are reported on continue. */}
  const difference=returnHasDifference(counted),total=sumQty(counted),damaged=sumQty(counted,'damaged');
  const edit=(id:string,key:'qty'|'damaged',value:string)=>setDraft(v=>({...v,[id]:{...v[id],[key]:value}}));
- const reload=()=>{const refreshed=[...current,...snapshot.filter(s=>s.qty===0&&data.stock.some(x=>x.id===s.id&&x.qty===0))];setDraft(v=>Object.fromEntries(refreshed.map(s=>[s.id,snapshot.some(x=>x.id===s.id&&x.qty===s.qty)&&v[s.id]?v[s.id]:{qty:'',damaged:'0'}])));setSnapshot(refreshed.map(s=>({...s})));setStep('count');setError('');};
+ const reload=()=>{const refreshed=[...current,...snapshot.filter(s=>s.qty===0&&data.stock.some(x=>x.id===s.id&&x.qty===0))];setDraft(v=>Object.fromEntries(refreshed.map(s=>[s.id,snapshot.some(x=>x.id===s.id&&x.qty===s.qty)&&v[s.id]?v[s.id]:{qty:'',damaged:'0'}])));setSnapshot(refreshed.map(s=>({...s})));setCashExpected(cash);setCashDeclared(String(cash));setStep('count');setError('');};
  const submit=async(e:FormEvent<HTMLFormElement>)=>{
   e.preventDefault();if(busy)return;setError('');
   try{
    if(pending)throw Error('Ada kiriman baru. Terima barang atau minta owner membatalkannya dahulu.');
-   if(stale)throw Error('Catatan stok berubah. Perbarui daftar barang, lalu hitung kembali.');
+   if(stale||cashStale)throw Error('Catatan stok atau uang berubah. Perbarui daftar barang, lalu hitung kembali.');
    const counts=returnCounts(snapshot,draft);
    if(returnHasDifference(counts)&&!note.trim())throw Error('Tulis alasan selisih dengan catatan stok.');
+   if(cashDeclared.trim()===''||!Number.isSafeInteger(Number(cashDeclared))||Number(cashDeclared)<0||Number(cashDeclared)>cashExpected)throw Error('Isi setoran antara 0 dan saldo uang belum disetor.');
+   if(Number(cashDeclared)!==cashExpected&&!note.trim())throw Error('Isi alasan kekurangan setoran.');
    if(step==='count'){setStep('review');return}
-   const payload={run_id:run.id,counts,note:note.trim()},key=JSON.stringify(payload);
+   const payload={run_id:run.id,counts,note:note.trim(),cash_expected:cashExpected,cash_declared:Number(cashDeclared)},key=JSON.stringify(payload);
    if(request.current?.key!==key)request.current={key,id:crypto.randomUUID()};
-   setBusy(true);await act('submit',payload,request.current.id);onDone();
+   setBusy(true);await act('submit_close',payload,request.current.id);onDone();
   }catch(e){setError((e as Error).message||'Laporan belum tersimpan. Coba lagi.')}finally{setBusy(false)}
  };
  return <div className="sales-closing"><h2 ref={heading} tabIndex={-1}>{step==='count'?'Hitung barang pulang':'Periksa laporan pulang'}</h2><p className="sales-step">Langkah {step==='count'?'1 dari 2 · Hitung barang':'2 dari 2 · Kirim ke owner'}</p>
   {pending&&<p className="error">Ada kiriman menunggu diterima. Selesaikan penerimaan sebelum lapor pulang.</p>}
-  {stale&&<div className="error">Catatan stok berubah selama Anda mengisi. <button type="button" onClick={reload}>Perbarui daftar barang</button></div>}
-  <form onSubmit={submit}>
+  {(stale||cashStale)&&<div className="error">Catatan stok berubah selama Anda mengisi. <button type="button" onClick={reload}>Perbarui daftar barang</button></div>}
+  <form onSubmit={submit}><fieldset className="form-content" disabled={busy}>
    {step==='count'?<>
     <p>Isi jumlah sisa bawaan baru dan retur yang dibawa pulang.</p>
     {groups.map(g=>{const rows=snapshot.filter(s=>belongs(s.location,g.prefix,uid));return rows.length>0&&<section className="sales-box sales-count-group" key={g.prefix}><h3>{g.title}</h3><p>{g.hint}</p>{rows.map(s=>{const input=draft[s.id],qty=input?.qty.trim()!==''?Number(input?.qty):null,diff=qty!==null&&Number.isInteger(qty)?qty-s.qty:null;return <div className="sales-count-item" key={s.id}><div className="sales-line"><Lot data={data} line={s}/><small>Catatan<br/><b>{s.qty} pcs</b></small></div><div className="sales-count-fields"><Field label="Jumlah dibawa pulang"><input aria-label={'Jumlah fisik '+productName(data,s.batch_id)+' '+g.title+' '+s.id} type="number" min="0" step="1" inputMode="numeric" required value={input?.qty??''} placeholder="Isi jumlah" onChange={e=>edit(s.id,'qty',e.target.value)}/></Field></div>{diff!==null&&diff!==0&&<p className="sales-difference">Selisih {diff>0?'+':''}{diff} pcs dari catatan</p>}</div>})}</section>})}
     {!snapshot.length&&<div className="sales-box"><h3>Tidak ada sisa menurut catatan</h3><p>Pastikan tidak ada barang yang dibawa pulang sebelum melanjutkan.</p></div>}
     {zeroLots.length>0&&<details className="sales-found"><summary>Ada barang lain yang ditemukan?</summary><Field label="Pilih barang yang ditemukan"><select value="" onChange={e=>{const s=zeroLots.find(x=>x.id===e.target.value);if(s){setSnapshot(v=>[...v,{...s}]);setDraft(v=>({...v,[s.id]:{qty:'',damaged:'0'}}))}}}><option value="">Pilih barang</option>{zeroLots.map(s=><option key={s.id} value={s.id}>{productName(data,s.batch_id)} · {category(s.location)} · {rupiah(s.price)} · lot {String(data.batches.find(b=>b.id===s.batch_id)?.code||s.batch_id).slice(-8)}</option>)}</select></Field><small>Hanya untuk barang yang pernah tercatat sebagai bawaan Anda.</small></details>}
-    <Field label={difference?'Alasan selisih (wajib)':'Catatan (opsional)'}><textarea value={note} onChange={e=>setNote(e.target.value)} required={difference} placeholder={difference?'Contoh: 2 pcs jatuh saat perjalanan':''}/></Field>
+    <section className="sales-box"><h3>Uang diserahkan ke owner</h3><div className="sales-line"><span>Seluruh uang belum disetor</span><b>{rupiah(cashExpected)}</b></div><Field label="Jumlah uang yang diserahkan (Rp)"><input type="number" inputMode="numeric" min="0" max={cashExpected} step="1" required value={cashDeclared} onChange={e=>setCashDeclared(e.target.value)}/></Field><small>Termasuk saldo pekerjaan sebelumnya. Kas berkurang setelah owner menerima.</small></section>
+    <Field label={difference||Number(cashDeclared)!==cashExpected?'Alasan selisih (wajib)':'Catatan (opsional)'}><textarea value={note} onChange={e=>setNote(e.target.value)} required={difference||Number(cashDeclared)!==cashExpected} placeholder={difference?'Contoh: 2 pcs jatuh saat perjalanan':''}/></Field>
    </>:<>
     <section className="sales-box"><h3>Diserahkan kepada owner</h3><div className="sales-total"><strong>{total} pcs</strong></div>{groups.map(g=>{const rows=counted.filter(c=>belongs(snapshot.find(s=>s.id===c.stock_id)?.location||'',g.prefix,uid));return rows.length>0&&<div className="sales-review-group" key={g.prefix}><b>{g.title}</b>{rows.map(c=>{const s=snapshot.find(x=>x.id===c.stock_id)!;return <div className="sales-line" key={c.stock_id}><div><Lot data={data} line={s}/>{c.qty!==c.expected&&<small className="sales-difference">Catatan {c.expected} · selisih {c.qty-c.expected>0?'+':''}{c.qty-c.expected}</small>}</div><span><b>{c.qty} pcs</b></span></div>})}</div>})}{note&&<p><b>Catatan:</b> {note}</p>}</section>
-    <p className="sales-submit-note">Setelah dikirim, serahkan barang ke owner. Kunjungan berikutnya bisa dicatat setelah owner menerima laporan.</p>
+    <section className="sales-box"><h3>Setoran uang</h3><div className="sales-line"><span>Diserahkan</span><b>{rupiah(Number(cashDeclared))}</b></div><div className="sales-line"><span>Sisa tanggungan setelah diterima penuh</span><b>{rupiah(cashExpected-Number(cashDeclared))}</b></div></section><p className="sales-submit-note">Setelah dikirim, serahkan barang dan uang ke owner. Kunjungan berikutnya bisa dicatat setelah owner menerima laporan.</p>
    </>}
-   {error&&<p role="alert" className="error">{error}</p>}
-   <div className="sales-action-bar"><button className="primary" type="submit" disabled={busy||pending||stale}>{busy?'Mengirim laporan…':step==='count'?'Periksa hitungan':'Kirim laporan pulang'}</button></div>
+   </fieldset>{error&&<p role="alert" className="error">{error}</p>}
+   <div className="sales-action-bar"><button className="primary" type="submit" disabled={busy||pending||stale||cashStale}>{busy?'Mengirim laporan…':step==='count'?'Periksa hitungan':'Kirim laporan barang & uang'}</button></div>
   </form>
  </div>;
 }

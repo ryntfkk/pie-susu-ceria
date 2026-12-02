@@ -197,3 +197,47 @@ it('six workdays conserve inventory and settle shared-store debt across two sale
  await login(a);await expect(flow('start')).rejects.toThrow('Akun tidak aktif');
  await login(b);expect(await rows('select * from stores where id=$1',[store])).toHaveLength(1);
 },30000);
+
+async function installCashClose(){
+ await db.exec('reset role');
+ await db.exec(readFileSync('supabase/migrations/202611300010_remove_expiry.sql','utf8').replace(/^begin;/i,'').replace(/commit;\s*$/i,''));
+ await db.exec(readFileSync('supabase/migrations/202612020012_stock_history_cash_close.sql','utf8').replace(/^begin;/i,'').replace(/commit;\s*$/i,''));
+ await login(owner);
+}
+it('closes stock and cash atomically, merges pending cash, preserves shortage and exact stock audit',async()=>{
+ await installCashClose();
+ await cmd('opening',{store_id:store,lines:[{batch_id:warehouse.batch_id,qty:20,price:1500}],debt:0});
+ const run=await start(20),own=(await custody())[0],retail=(await rows('select * from stock where location=$1',['store:'+store]))[0];
+ await cmd('visit',{store_id:store,version:1,counts:[{stock_id:retail.id,physical:2,returned:2,damaged:0,loss:0}],deliveries:[{stock_id:own.id,qty:20}],payment:27000,method:'cash'});
+ await cmd('handover',{amount:5000,note:'Pengajuan sebelumnya'});
+ const payload={run_id:run.id,counts:await counts(),cash_expected:27000,cash_declared:25000,note:'Kurang uang dibawa 2000'};
+ await expect(rpc('close_work','submit_close',{...payload,cash_expected:26000})).rejects.toThrow('Saldo uang berubah');
+ expect((await rows('select status from stock_runs where id=$1',[run.id]))[0].status).toBe('working');
+ const request=randomUUID();await rpc('close_work','submit_close',payload,request);await rpc('close_work','submit_close',payload,request);
+ const pending=(await rows('select * from handovers where actor_id=$1',[a]));expect(pending).toHaveLength(1);expect(pending[0].amount).toBe(25000);expect(pending[0].run_id).toBe(run.id);
+ await login(b);await expect(rpc('close_work','accept_close',{run_id:run.id,counts:[],cash_received:0})).rejects.toThrow('Akses laporan');
+ await login(owner);await expect(cmd('accept_handover',{id:pending[0].id,received:24000})).rejects.toThrow('bersama laporan');
+ const closing=(await rows('select closing from stock_runs where id=$1',[run.id]))[0].closing;
+ const receive={run_id:run.id,counts:closing.map((c:any)=>({stock_id:c.stock_id,received:c.qty,restock:0})),cash_received:24000,note:'Uang fisik kurang 1000 dari laporan'};
+ await expect(rpc('close_work','accept_close',{...receive,cash_received:26000})).rejects.toThrow('melebihi');
+ expect((await rows('select status from stock_runs where id=$1',[run.id]))[0].status).toBe('submitted');
+ const acceptRequest=randomUUID();await rpc('close_work','accept_close',receive,acceptRequest);await rpc('close_work','accept_close',receive,acceptRequest);
+ expect((await rows('select cash_received,status from stock_runs where id=$1',[run.id]))[0]).toMatchObject({cash_received:24000,status:'closed'});
+ expect((await rows('select sum(amount-handed)::int due from payments where actor_id=$1',[a]))[0].due).toBe(3000);
+ const quarantine=(await rows("select * from stock where location='quarantine'"))[0];
+ await rpc('close_work','discard_stock',{stock_id:quarantine.id,expected:quarantine.qty,qty:1,note:'Produk rusak dimusnahkan'});
+ const disposal=(await rows("select * from stock_events where kind='disposal'"))[0];expect(disposal).toMatchObject({source_before:2,source_after:1,qty:1,note:'Produk rusak dimusnahkan',destination:null});
+ const wh=(await rows('select * from stock where id=$1',[warehouse.id]))[0];
+ await rpc('owner_manage','adjust_stock',{id:wh.id,expected:wh.qty,qty:wh.qty-3,reason:'Koreksi hitung gudang'});
+ expect((await rows("select * from stock_events where kind='owner_adjustment'"))[0]).toMatchObject({source_before:wh.qty,source_after:wh.qty-3,note:'Koreksi hitung gudang',actor_id:owner});
+ await expect(rows('update stock_events set qty=99 where id=$1',[disposal.id])).rejects.toThrow();
+ await login(a);await expect(rpc('close_work','discard_stock',{stock_id:wh.id,expected:wh.qty-3,qty:1,note:'Tidak boleh'})).rejects.toThrow('Hanya owner');
+},30000);
+it('zero-cash closing creates no fake cash deposit and still returns fresh stock',async()=>{
+ await installCashClose();const run=await start(10);const c=await counts();
+ await rpc('close_work','submit_close',{run_id:run.id,counts:c,cash_expected:0,cash_declared:0});
+ await login(owner);await rpc('close_work','accept_close',{run_id:run.id,counts:c.map(x=>({stock_id:x.stock_id,received:x.qty,restock:x.qty})),cash_received:0});
+ expect(await rows('select * from handovers where run_id=$1',[run.id])).toHaveLength(0);
+ expect((await rows('select qty from stock where id=$1',[warehouse.id]))[0].qty).toBe(500);
+ expect((await rows("select * from stock_events where kind='return_restock'"))[0]).toMatchObject({source_before:10,source_after:0,destination_before:490,destination_after:500});
+},30000);
