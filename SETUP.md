@@ -231,3 +231,6 @@ Jika kanal tulis tidak dikenali, aplikasi tidak menulis ke characteristic acak. 
 Transfer dibagi menjadi paket kecil dengan jeda, satu pekerjaan pada satu waktu. Jika printer terputus atau pengiriman dihentikan, tidak ada pengulangan otomatis: sebagian struk mungkin sudah keluar. Periksa kertas; nyalakan ulang printer sebelum mencoba ulang bila ada data raster yang belum selesai diterima. Tes/cetak ulang tidak mengubah stok, penjualan, pembayaran, atau status transaksi.
 
 Referensi: https://bluefy.app/guide.html ; https://developer.chrome.com/docs/capabilities/bluetooth ; https://download4.epson.biz/sec_pubs/pos/reference_en/escpos/gs_lv_0.html
+
+
+Optimasi kecepatan: cetak Bluetooth sekarang memakai **Teks cepat** secara default. Teks dan nominal dikirim sebagai perintah teks ESC/POS 32 kolom, bukan bitmap seluruh struk. Tampilan huruf mengikuti font bawaan printer; pratinjau tetap gambar. Pilih **Gambar seperti pratinjau** jika diperlukan. Karakter yang tidak didukung jalur ASCII otomatis memakai gambar agar nama tidak hilang. Paket BLE tetap 20 byte dengan jeda konservatif; tidak menebak MTU atau mengulang cetakan yang gagal.

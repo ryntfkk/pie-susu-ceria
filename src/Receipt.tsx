@@ -7,6 +7,7 @@ import {receiptData,type ReceiptData} from './receiptData';
 import './Receipt.css';
 import BluetoothPrinter from './BluetoothPrinter';
 import {encodeThermalRaster} from './thermalRaster';
+import {encodeThermalText} from './thermalText';
 
 type ReceiptRow={text:string;right?:string;bold?:boolean;center?:boolean;size?:number;rule?:boolean};
 const count=(n:number|null)=>n===null?'—':String(n);
@@ -87,6 +88,8 @@ export default function Receipt({data,visitId,onClose,onReload}:{data:Data;visit
  // dialog is open if this saved receipt has not actually changed.
  const receipt=useMemo<ReceiptData|null>(()=>JSON.parse(receiptKey),[receiptKey]);
  const rows=useMemo(()=>receipt?receiptRows(receipt):[],[receipt]);
+ const textBytes=useMemo(()=>encodeThermalText(rows),[rows]);
+ const [rasterMode,setRasterMode]=useState(false);
  const [output,setOutput]=useState<{url:string;file:File;height:number;canvas:HTMLCanvasElement}|null>(null),[error,setError]=useState(''),[shareBusy,setShareBusy]=useState(false),[printerBusy,setPrinterBusy]=useState(false),[imageReady,setImageReady]=useState(false);
  const busy=shareBusy||printerBusy;
  const dialog=useRef<HTMLDivElement>(null),closeRef=useRef(onClose);closeRef.current=onClose;
@@ -126,11 +129,11 @@ export default function Receipt({data,visitId,onClose,onReload}:{data:Data;visit
   {output&&<style>{`@media print { @page { size: 58mm ${output.height}mm; margin: 0; } }`}</style>}
   <div className="receipt-controls"><button type="button" disabled={busy} onClick={onClose}><ArrowLeft size={17}/>Kembali</button><h2 id="receipt-title">Kuitansi · 58 mm</h2></div>
   <div className="receipt-scroll">
-   <BluetoothPrinter disabled={shareBusy} onBusy={setPrinterBusy} getBytes={output&&imageReady?()=>encodeThermalRaster(output.canvas.getContext('2d')!.getImageData(0,0,output.canvas.width,output.canvas.height)):null}/>
+   <BluetoothPrinter disabled={shareBusy} onBusy={setPrinterBusy} getBytes={output&&imageReady?()=>!rasterMode&&textBytes?textBytes:encodeThermalRaster(output.canvas.getContext('2d')!.getImageData(0,0,output.canvas.width,output.canvas.height)):null}/>
    {error&&<p role="alert" className="receipt-error">{error}</p>}
    {!receipt?<div className="receipt-unavailable"><p>Transaksi tersimpan, tetapi rincian kuitansi belum dimuat.</p>{onReload&&<button type="button" onClick={onReload}>Muat ulang rincian</button>}</div>:<>
     <div className="receipt-paper">{output?<img src={output.url} width="384" onLoad={()=>setImageReady(true)} onError={()=>{setImageReady(false);setError('Pratinjau gagal dimuat. Buka ulang kuitansi.');}} alt={`Kuitansi ${receipt.store}. Penjualan ${money(receipt.sale)}, pembayaran ${money(receipt.payment===0&&receipt.paymentConfirmed===null?null:receipt.payment)}. Sisa tagihan pada kunjungan ${money(receipt.balanceAtVisit)}.`}/>:<p role="status">Menyiapkan kuitansi…</p>}</div>
-    <details className="receipt-text"><summary>Baca rincian teks</summary>{rows.map((row,i)=>row.rule?<hr key={i}/>:<p key={i}>{row.text}{row.right?' — '+row.right:''}</p>)}</details>
+    <div className="receipt-mode"><label>Format cetak Bluetooth<select value={rasterMode?'image':'text'} disabled={busy} onChange={e=>setRasterMode(e.target.value==='image')}><option value="text">Teks cepat (disarankan)</option><option value="image">Gambar seperti pratinjau</option></select></label><small>{!rasterMode&&textBytes?'Teks langsung ke printer; isi dan nominal tetap sama.':'Format gambar memerlukan pengiriman lebih lama.'}</small></div><details className="receipt-text"><summary>Baca rincian teks</summary>{rows.map((row,i)=>row.rule?<hr key={i}/>:<p key={i}>{row.text}{row.right?' — '+row.right:''}</p>)}</details>
    </>}
    <p className="receipt-help">Cetak Bluetooth di atas mengirim langsung ke printer. Bagikan gambar tersedia untuk Thermer; Cetak sistem memakai menu AirPrint/PDF perangkat.</p>
   </div>
