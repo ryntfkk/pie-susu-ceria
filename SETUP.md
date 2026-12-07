@@ -211,8 +211,23 @@ Setelah kunjungan atau titipan pertama berhasil disimpan, aplikasi membuka prati
 
 Kuitansi memakai total penjualan dan pembayaran transaksi yang tersimpan. Isi ulang stok tidak ditagihkan. Sisa tagihan yang dicetak adalah sisa tagihan transaksi tersebut saat kunjungan, bukan saldo piutang terkini setelah pembayaran berikutnya. Pembayaran untuk tagihan lain ditampilkan terpisah; kuitansi tidak mengarang saldo historis seluruh toko. Rincian arsip yang tidak lengkap ditandai tidak tersedia. Nama toko, alamat, nama produk, dan nama sales mengikuti data master yang tersedia saat cetak.
 
-Pilih **Cetak 58 mm** untuk membuka dialog cetak perangkat. Pilih printer, kertas 58 mm, skala 100%/ukuran asli, serta nonaktifkan header/footer jika tersedia. Konten hitam-putih memiliki area cetak 48 mm (384 piksel pada 203 dpi), dengan halaman selebar 58 mm dan panjang mengikuti kuitansi. Pengaturan akhir ukuran kertas tetap bergantung pada driver/layanan cetak perangkat.
+Pilih **Cetak sistem / AirPrint** untuk membuka dialog cetak perangkat. Untuk Bluefy, gunakan jalur Bluetooth langsung di bagian berikut. Pilih printer, kertas 58 mm, skala 100%/ukuran asli, serta nonaktifkan header/footer jika tersedia. Konten hitam-putih memiliki area cetak 48 mm (384 piksel pada 203 dpi), dengan halaman selebar 58 mm dan panjang mengikuti kuitansi. Pengaturan akhir ukuran kertas tetap bergantung pada driver/layanan cetak perangkat.
 
 Printer Bluetooth yang sudah dipasangkan ke HP belum tentu muncul sebagai printer sistem. Aktifkan layanan cetak yang disediakan produsen printer jika tersedia. Jika tidak muncul, gunakan **Bagikan gambar** untuk mengirim PNG kuitansi ke aplikasi printer yang mendukung gambar, atau **Simpan gambar** lalu buka dari aplikasi printer. Pilih lebar 58 mm dan sesuaikan gambar ke area cetak di aplikasi tersebut. Ketersediaan aplikasi tujuan bergantung pada merek/model printer dan sistem operasi. Browser tidak diberi akses Bluetooth mentah maupun kredensial tambahan.
 
 Pembatalan dialog cetak/berbagi tidak mengubah transaksi. Aplikasi tidak mengklaim kertas berhasil keluar karena browser tidak memberi konfirmasi fisik printer. Uji satu kuitansi pada printer sebenarnya sebelum dipakai operasional.
+
+
+## Cetak Bluetooth langsung di Bluefy (WOYA WP583)
+
+Di iPhone, buka https://pie-susu-ceria.vercel.app menggunakan Bluefy. Izinkan Bluetooth untuk Bluefy. Nyalakan WP583 dan putuskan koneksi Thermer/aplikasi lain agar printer tersedia. Buka kuitansi transaksi → Hubungkan printer → pilih perangkat printer → Tes printer. Jika tes menghasilkan teks CERIA dan garis kotak utuh, tekan Cetak Bluetooth · 58 mm. Tetap buka Bluefy selama progres berjalan. Tidak perlu migrasi database.
+
+Jalur Bluetooth mengubah gambar kuitansi 384 piksel menjadi raster ESC/POS skala asli; tidak menggunakan PDF, AirPrint, aplikasi pihak ketiga, ataupun upload data kuitansi ke server tambahan. Tombol Cetak sistem / AirPrint tetap tersedia sebagai pilihan lain. Data terkirim berarti penulisan BLE selesai, bukan bukti bahwa kertas benar-benar keluar.
+
+Dukungan khusus perangkat WP583 belum diverifikasi pada printer fisik. Dokumentasi resmi service/characteristic BLE WP583 belum ditemukan; aplikasi mendeteksi pasangan layanan BLE printer yang dikenal. Koneksi berhasil di Thermer tidak menjamin varian perangkat mendukung layanan yang dapat diakses Bluefy. Browser dan printer harus menyediakan BLE serta perintah ESC/POS raster GS v 0. Printer Bluetooth Classic-only tidak dapat dicetak melalui Web Bluetooth.
+
+Jika kanal tulis tidak dikenali, aplikasi tidak menulis ke characteristic acak. Buka Jika printer tidak terhubung untuk melihat diagnosis. Service UUID dan write characteristic UUID hanya diisi dari dokumentasi/teknisi lalu pilih ulang printer untuk memberikan izin layanan tersebut. Pemilihan perangkat hanya terjadi setelah pengguna menekan Hubungkan printer. Aplikasi tidak mencetak pada saat menghubungkan.
+
+Transfer dibagi menjadi paket kecil dengan jeda, satu pekerjaan pada satu waktu. Jika printer terputus atau pengiriman dihentikan, tidak ada pengulangan otomatis: sebagian struk mungkin sudah keluar. Periksa kertas; nyalakan ulang printer sebelum mencoba ulang bila ada data raster yang belum selesai diterima. Tes/cetak ulang tidak mengubah stok, penjualan, pembayaran, atau status transaksi.
+
+Referensi: https://bluefy.app/guide.html ; https://developer.chrome.com/docs/capabilities/bluetooth ; https://download4.epson.biz/sec_pubs/pos/reference_en/escpos/gs_lv_0.html
