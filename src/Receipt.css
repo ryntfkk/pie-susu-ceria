@@ -1,0 +1,18 @@
+.receipt-overlay{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;background:#f2f3f5;color:#111;font:14px/1.4 system-ui,sans-serif;height:100dvh;isolation:isolate}
+.receipt-controls{display:flex;align-items:center;gap:12px;background:#fff;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));border-bottom:1px solid #ddd;flex:none}
+.receipt-controls h2{font-size:15px;margin:0}.receipt-controls button,.receipt-actions button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;font-size:13px}
+.receipt-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 12px;-webkit-overflow-scrolling:touch}
+.receipt-paper{box-sizing:border-box;width:58mm;padding:5mm;margin:0 auto;background:white;box-shadow:0 2px 8px #0001;color:#000}
+.receipt-paper img{display:block;width:48mm;height:auto;max-width:none}
+.receipt-help,.receipt-error,.receipt-unavailable,.receipt-text{max-width:400px;margin:12px auto;font-size:12px}.receipt-help{color:#555}.receipt-error{padding:10px;background:#fff0f0;color:#8a2020;border:1px solid #e7bebe}.receipt-unavailable{padding:12px;background:#fff}.receipt-text summary{cursor:pointer;min-height:32px}.receipt-text p{margin:5px 0;overflow-wrap:anywhere}
+.receipt-actions{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#fff;border-top:1px solid #ddd;padding:8px max(12px,calc((100vw - 420px)/2)) max(8px,env(safe-area-inset-bottom))}.receipt-actions .receipt-print-button{grid-column:1/-1}
+@media print{
+ html:has(body.receipt-open){height:auto!important;overflow:visible!important;background:white!important}
+ body.receipt-open{position:static!important;top:0!important;left:0!important;width:58mm!important;height:auto!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important;background:white!important}
+ body.receipt-open> :not(.receipt-overlay){display:none!important}
+ body.receipt-open .receipt-overlay{display:block!important;position:static!important;width:58mm!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;background:white!important;margin:0!important;padding:0!important}
+ body.receipt-open .receipt-scroll{display:block!important;overflow:visible!important;height:auto!important;margin:0!important;padding:0!important}
+ body.receipt-open .receipt-paper{display:block!important;width:58mm!important;padding:5mm!important;margin:0!important;box-shadow:none!important;border:0!important;break-inside:avoid}
+ body.receipt-open .receipt-paper img{display:block!important;width:48mm!important;height:auto!important;max-width:none!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body.receipt-open .receipt-controls,body.receipt-open .receipt-actions,body.receipt-open .receipt-help,body.receipt-open .receipt-error,body.receipt-open .receipt-text,body.receipt-open .receipt-unavailable{display:none!important}
+}

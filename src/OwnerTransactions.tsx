@@ -1,6 +1,6 @@
 import {lazy,Suspense,useMemo,useState} from 'react';
 const RetailOverviewMap=lazy(()=>import('./RetailOverviewMap'));
-import {Download,ChevronRight} from 'lucide-react';
+import {Download,ChevronRight,Printer} from 'lucide-react';
 import {type Data,csv,rupiah} from './lib';
 import {businessDate} from './operations';
 import {useBackHandler} from './BackNavigation';
@@ -10,9 +10,10 @@ import {RetailGoalCard} from './RetailGoal';
 const stamp=(s:string)=>new Date(s).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
 const statuses={paid:'Lunas',partial:'Sebagian',unpaid:'Belum lunas',none:'Tanpa tagihan',unknown:'Belum tersedia'};
 const qty=(n:number|null)=>n===null?'Tidak tersedia':`${n} pcs`;
-function Detail({entry:e}:{entry:VisitEntry}){
+function Detail({entry:e,onReceipt}:{entry:VisitEntry;onReceipt:(id:string)=>void}){
  return <div className="owner-transaction-detail">
   <div className="page-title"><div><h1>Detail transaksi</h1><p>{stamp(e.visit.created_at)} WIB</p></div><span className={'badge '+(e.status==='paid'?'green':e.outstanding?'red':'')}>{statuses[e.status]}</span></div>
+  <button type="button" className="primary" onClick={()=>onReceipt(e.visit.id)}><Printer size={16}/>Cetak kuitansi 58 mm</button>
   <section className="panel"><div className="transaction-identity"><div><small>Toko</small><h2>{e.store}</h2></div><div><small>Dicatat oleh</small><b>{e.salesman}</b></div><div><small>Jenis</small><b>{e.kind}</b></div></div><small className="transaction-id">ID: {e.visit.id}</small></section>
   <section className="panel"><h2>Barang pada kunjungan</h2><div className="table-wrap"><table><thead><tr><th>Produk / lot</th><th>Stok sebelumnya</th><th>Sisa saat datang</th><th>Terjual</th><th>Retur diambil</th><th>Stok baru dititipkan</th></tr></thead><tbody>{e.lines.map(l=><tr key={l.key}><td><b>{l.product}</b><small>{l.batch}</small>{l.loss>0&&<small>Kehilangan dicatat owner: {l.loss} pcs</small>}</td><td>{qty(l.before)}</td><td>{qty(l.remaining)}</td><td>{qty(l.sold)}</td><td>{qty(l.returned)}</td><td>{qty(l.delivered)}</td></tr>)}</tbody></table></div>{!e.lines.length&&<p>Tidak ada pergerakan barang yang tercatat.</p>}{e.lines.some(l=>l.sold===null)&&<p className="hint">Rincian stok historis tidak cukup untuk menghitung jumlah terjual. Nilai penjualan di bawah tetap menggunakan transaksi yang tersimpan.</p>}<p className="hint">Stok baru yang dititipkan tidak ditagihkan pada kunjungan ini.</p></section>
   <section className="panel"><h2>Penjualan dan pembayaran kunjungan</h2><dl className="transaction-money"><div><dt>Tagihan barang terjual</dt><dd>{rupiah(e.sale)}</dd></div><div><dt>{e.method==='cash'?'Tunai dicatat saat kunjungan':'Pembayaran tercatat saat kunjungan'}</dt><dd>{rupiah(e.payment)}</dd></div>{e.payment>0&&e.paymentConfirmed!==true&&<div><dt>Status pembayaran</dt><dd>{e.paymentConfirmed===false?'Menunggu konfirmasi':'Hubungan arsip tidak tersedia'}</dd></div>}{e.payment>0&&<><div><dt>Untuk tagihan kunjungan ini</dt><dd>{e.paidToThisInvoice===null?'Tidak tersedia':rupiah(e.paidToThisInvoice)}</dd></div><div><dt>Untuk tagihan lain</dt><dd>{e.paidToOtherInvoices===null?'Tidak tersedia':rupiah(e.paidToOtherInvoices)}</dd></div></>}</dl><p className="hint">Pembayaran kunjungan dapat mencakup piutang lama, sehingga bisa lebih besar dari penjualan kunjungan ini.</p></section>
@@ -20,7 +21,7 @@ function Detail({entry:e}:{entry:VisitEntry}){
   {e.visit.note&&<section className="panel"><h2>Catatan</h2><p className="transaction-note">{e.visit.note}</p></section>}
  </div>;
 }
-export function OwnerTransactions({data,onSettings}:{data:Data;onSettings:()=>void}){
+export function OwnerTransactions({data,onSettings,onReceipt}:{data:Data;onSettings:()=>void;onReceipt:(id:string)=>void}){
  const entries=useMemo(()=>visitLedger(data),[data]);
  const [filter,setFilter]=useState<VisitFilter>({from:'',to:'',salesman:'',status:'all',search:''}),[page,setPage]=useState(0),[selected,setSelected]=useState<string|null>(null);
  useBackHandler(()=>setSelected(null),!!selected,30);
@@ -32,7 +33,7 @@ export function OwnerTransactions({data,onSettings}:{data:Data;onSettings:()=>vo
  const sums=rows.reduce((n,e)=>({sale:n.sale+e.sale,cash:n.cash+(e.method==='cash'?e.payment:0),debt:n.debt+(e.outstanding??0),unknown:n.unknown+(e.outstanding===null?1:0)}),{sale:0,cash:0,debt:0,unknown:0});
  const open=(id:string)=>{setSelected(id);window.scrollTo({top:0})};
  const exported=rows.map(e=>({id:e.visit.id,waktu_WIB:stamp(e.visit.created_at),toko:e.store,salesman:e.salesman,jenis:e.kind,terjual_pcs:e.sold??'',retur_pcs:e.returned,titipan_baru_pcs:e.delivered,penjualan:e.sale,pembayaran_kunjungan:e.payment,metode:e.method,status_pembayaran:e.paymentConfirmed===null?'Tidak tersedia':e.paymentConfirmed?'Terkonfirmasi':'Menunggu',untuk_tagihan_ini:e.paidToThisInvoice??'',untuk_tagihan_lain:e.paidToOtherInvoices??'',sisa_tagihan_saat_ini:e.outstanding??'Belum tersedia',status_tagihan_saat_ini:statuses[e.status],catatan:e.visit.note||''}));
- if(detail)return <Detail entry={detail}/>;
+ if(detail)return <Detail entry={detail} onReceipt={onReceipt}/>;
  return <div className="owner-transactions">
   <div className="page-title"><div><h1>Transaksi kunjungan</h1><p>Semua toko dan salesman, termasuk titipan tanpa penjualan.</p></div><button disabled={!rows.length} onClick={()=>csv(exported,'transaksi-kunjungan.csv')}><Download size={16}/>Ekspor CSV</button></div>
   <RetailGoalCard stores={data.stores} onSettings={onSettings}/>

@@ -203,3 +203,16 @@ Owner → Riwayat stok: semua event tersedia dengan produk/lot, waktu, pelaku, a
 Sales → Buat laporan pulang: isi fisik barang dan jumlah uang diserahkan, default seluruh kas belum disetor dari semua sesi. Kekurangan setoran wajib diberi alasan. Kirim laporan barang & uang membuat satu pengajuan kas terkait laporan, menggunakan ulang pengajuan lama yang masih pending tanpa menjumlahkannya lagi. Pengajuan tidak mengurangi kas. Owner → Terima barang & uang: hitung barang, uang yang benar-benar diterima, dan alasan selisih. Keduanya diproses dalam satu transaksi database. Kas hanya berkurang sebesar uang diterima; sisanya menjadi tanggungan sales dan muncul pada sesi berikutnya. Tagihan toko tidak berubah karena serah-terima kas.
 
 Laporan pulang lama yang belum memiliki snapshot uang tetap memakai penerimaan barang lama dan pengajuan kas terpisah. Pengajuan yang sudah terkait laporan baru tidak boleh dikonfirmasi kembali di menu uang. Saldo uang nol tidak membuat setoran fiktif. Retry memakai request ID yang sama dan tidak menggandakan stok/setoran. Pengujian mencakup kas 27.000 → sales melaporkan 25.000 → owner menerima 24.000 → sisa tanggungan 3.000, serta koreksi stok, pemusnahan, akses lintas sales, dan rollback kegagalan.
+
+
+## Kuitansi transaksi thermal 58 mm
+
+Setelah kunjungan atau titipan pertama berhasil disimpan, aplikasi membuka pratinjau kuitansi. Sales dapat membuka kembali transaksi miliknya melalui Toko → Riwayat kunjungan → Kuitansi. Owner dapat mencetak dari riwayat toko atau detail Transaksi kunjungan. Mencetak ulang tidak membuat transaksi, tagihan, atau pembayaran baru. Fitur ini tidak memerlukan migrasi SQL tambahan.
+
+Kuitansi memakai total penjualan dan pembayaran transaksi yang tersimpan. Isi ulang stok tidak ditagihkan. Sisa tagihan yang dicetak adalah sisa tagihan transaksi tersebut saat kunjungan, bukan saldo piutang terkini setelah pembayaran berikutnya. Pembayaran untuk tagihan lain ditampilkan terpisah; kuitansi tidak mengarang saldo historis seluruh toko. Rincian arsip yang tidak lengkap ditandai tidak tersedia. Nama toko, alamat, nama produk, dan nama sales mengikuti data master yang tersedia saat cetak.
+
+Pilih **Cetak 58 mm** untuk membuka dialog cetak perangkat. Pilih printer, kertas 58 mm, skala 100%/ukuran asli, serta nonaktifkan header/footer jika tersedia. Konten hitam-putih memiliki area cetak 48 mm (384 piksel pada 203 dpi), dengan halaman selebar 58 mm dan panjang mengikuti kuitansi. Pengaturan akhir ukuran kertas tetap bergantung pada driver/layanan cetak perangkat.
+
+Printer Bluetooth yang sudah dipasangkan ke HP belum tentu muncul sebagai printer sistem. Aktifkan layanan cetak yang disediakan produsen printer jika tersedia. Jika tidak muncul, gunakan **Bagikan gambar** untuk mengirim PNG kuitansi ke aplikasi printer yang mendukung gambar, atau **Simpan gambar** lalu buka dari aplikasi printer. Pilih lebar 58 mm dan sesuaikan gambar ke area cetak di aplikasi tersebut. Ketersediaan aplikasi tujuan bergantung pada merek/model printer dan sistem operasi. Browser tidak diberi akses Bluetooth mentah maupun kredensial tambahan.
+
+Pembatalan dialog cetak/berbagi tidak mengubah transaksi. Aplikasi tidak mengklaim kertas berhasil keluar karena browser tidak memberi konfirmasi fisik printer. Uji satu kuitansi pada printer sebenarnya sebelum dipakai operasional.
