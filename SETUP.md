@@ -234,3 +234,22 @@ Referensi: https://bluefy.app/guide.html ; https://developer.chrome.com/docs/cap
 
 
 Optimasi kecepatan: cetak Bluetooth sekarang memakai **Teks cepat** secara default. Teks dan nominal dikirim sebagai perintah teks ESC/POS 32 kolom, bukan bitmap seluruh struk. Tampilan huruf mengikuti font bawaan printer; pratinjau tetap gambar. Pilih **Gambar seperti pratinjau** jika diperlukan. Karakter yang tidak didukung jalur ASCII otomatis memakai gambar agar nama tidak hilang. Paket BLE tetap 20 byte dengan jeda konservatif; tidak menebak MTU atau mengulang cetakan yang gagal.
+
+## Peta rute salesman
+
+Buka **Hari ini** pada akun salesman. Ketuk **Atur rute** untuk menyusun toko pada hari kerja yang dipilih. Tombol ini membuka hari berjalan pada Senin sampai Sabtu, dan Senin jika dibuka hari Minggu. Nomor pada peta mengikuti urutan yang disimpan. Progres memakai kunjungan salesman tersebut pada tanggal WIB hari ini, termasuk titipan pertama. Peta tidak memerlukan migrasi SQL.
+
+- Pilih pin untuk memeriksa toko dan memulai transaksi setelah mulai kerja. Jika beberapa pin bertumpuk, pilih nama toko dari daftar yang muncul.
+- Ketuk **Daftar** untuk mencari toko atau memilih toko yang belum memiliki koordinat. Toko tanpa koordinat memutus garis di kedua sisinya.
+- **Navigasi** membuka tujuan yang dipilih di aplikasi peta. Tombol lokasi hanya meminta posisi saat ditekan. Ceria tidak menyimpan atau mengirim posisi GPS salesman ke penyedia perhitungan rute.
+- Bila jaringan atau penyedia jalur bermasalah, garis putus-putus menunjukkan urutan toko. Gunakan **Navigasi** untuk panduan berkendara. Bila peta dasar gagal dimuat, daftar tetap dapat dipakai.
+
+### Aktifkan jalur mengikuti jalan di Vercel
+
+1. Ambil API key openrouteservice dari [akun HeiGIT](https://account.heigit.org/). Lihat [dokumentasi Directions](https://playground.heigit.org/) untuk profil dan kuota akun.
+2. Di proyek Ceria buka [Environment Variables](https://vercel.com/docs/environment-variables/managing-environment-variables), tambahkan `ORS_API_KEY` untuk Production, simpan, lalu lakukan redeploy. Simpan key hanya di server. Jangan tambahkan awalan `VITE_`.
+3. Uji dengan akun salesman yang memiliki dua toko berbeda dengan koordinat pada rute hari ini. Garis penuh menunjukkan jalur kendaraan antar toko sesuai urutan manual. Periksa juga tombol **Navigasi**. Untuk pengujian API lokal gunakan `vercel dev`, karena Vite sendiri tidak menjalankan fungsi di folder `api`.
+
+Jika sudah punya layanan OSRM sendiri, isi `ROUTE_OSRM_URL` dengan alamat dasar HTTPS tanpa `/route/v1` dan kosongkan `ORS_API_KEY`. Jika keduanya kosong, peta memakai garis putus-putus. Jangan gunakan server demo publik untuk data toko.
+
+Fungsi `/api/daily-directions` memeriksa sesi Supabase, peran, kepemilikan rute, penugasan toko, hari, versi, dan urutan dengan akses akun yang sedang aktif. Fungsi mengambil koordinat dari database. Hanya koordinat toko yang diperlukan untuk menghitung jalur yang dikirim ke penyedia rute. Satu permintaan menerima hingga 200 toko dan dibagi menjadi maksimal 8 kelompok dengan maksimal 50 titik per kelompok. Hasil disimpan sementara di memori tab dan digunakan kembali selama rute yang sama masih aktif.

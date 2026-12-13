@@ -1,0 +1,185 @@
+.daily-route-map {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  height: 280px;
+  height: clamp(250px, 35svh, 320px);
+  border-radius: 10px;
+  background: #edf0eb;
+  --visited: #147350;
+  --pin-shadow: 0 2px 6px #38132440;
+}
+.daily-route-map .day-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: transparent;
+  font-family: inherit;
+}
+@media (pointer: coarse) {
+  /* One finger scrolls the page. Leaflet handles two-finger gestures. */
+  .daily-route-map .day-canvas.leaflet-container {touch-action: pan-y}
+}
+.day-canvas .leaflet-tile-pane {opacity: .78}
+.day-canvas .leaflet-bottom.leaflet-right {max-width: 100%}
+.day-canvas .leaflet-control-attribution {
+  max-width: 100%;
+  font-size: 10px !important;
+  line-height: 1.35;
+  text-align: right;
+  white-space: normal;
+  border-radius: 5px 0 0;
+  background: #ffffffde;
+}
+.day-canvas .day-pin {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.day-pin > span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 29px;
+  height: 29px;
+  padding: 0 4px;
+  border-radius: 20px;
+  border: 2px solid var(--brand);
+  background: #fff;
+  color: var(--brand);
+  font: 800 13px/1 'DM Sans', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--pin-shadow);
+}
+.day-pin.is-next > span,
+.day-pin.is-done > span {border-color: #fff; background: var(--brand); color: #fff}
+.day-pin.is-done > span, .day-pin.is-done > span > small {background: var(--visited)}
+.day-pin.is-selected > span {box-shadow: 0 0 0 6px #922e4240, var(--pin-shadow)}
+.day-pin.is-selected.is-done > span {box-shadow: 0 0 0 6px #14735040, var(--pin-shadow)}
+.day-pin.is-done:not(.is-group) > span::before,
+.day-pin > span > small {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  top: -6px;
+  right: -8px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 12px;
+  background: var(--brand);
+  color: #fff;
+  border: 1.5px solid #fff;
+  font-size: 10px;
+  letter-spacing: -.3px;
+  box-shadow: 0 1px 3px #1f293733;
+}
+.day-pin.is-done:not(.is-group) > span::before {
+  content: '';
+  background: var(--visited);
+  padding: 0;
+}
+.day-pin.is-done:not(.is-group) > span::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 4px;
+  height: 7px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.day-pin:focus-visible {outline: 2px dashed #212835}
+.daily-route-map .day-map-tools {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  flex-direction: column;
+}
+.daily-route-map .day-map-tools button,
+.daily-route-map .day-choices button {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: #2e3441;
+  touch-action: manipulation;
+}
+.day-map-tools button::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  background: #fff;
+  box-shadow: 0 1px 6px #24304336;
+  border-radius: 9px;
+}
+.day-map-tools button:active::before {background: #f7e9ef}
+.daily-route-map .day-map-tools svg {position: relative; width: 18px; height: 18px}
+.daily-route-map .day-gps {
+  left: 6px;
+  right: auto;
+  flex-direction: row;
+  align-items: center;
+  max-width: calc(100% - 64px);
+}
+.daily-route-map .day-gps button {color: #275fb9}
+.day-gps [role=status] {
+  background: white;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  box-shadow: var(--pin-shadow);
+}
+.day-choices {
+  position: absolute;
+  inset: 8px 8px auto;
+  max-height: calc(100% - 44px);
+  max-width: 380px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  background: white;
+  box-shadow: 0 3px 24px #1f293740;
+  overflow: hidden;
+  font-size: 13px;
+}
+.day-choices > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.day-choices > section {overflow-y: auto; overscroll-behavior: contain}
+.daily-route-map .day-choices section button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 9px;
+  padding: 0 12px;
+  border-radius: 0;
+}
+.day-choices section button b {
+  display: grid;
+  place-items: center;
+  flex: 0 0 25px;
+  height: 25px;
+  font-size: 12px;
+  color: #fff;
+  background: var(--brand);
+  border-radius: 50%;
+}
+.day-choices section button b.is-done {background: var(--visited)}
+.day-choices section button svg {color: var(--visited)}
+.day-choices section button span {flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.day-choices section button small {color: var(--brand); font-weight: 700}
+.daily-route-map .day-choices section button[aria-pressed=true],
+.daily-route-map .day-choices section button:active {background: #f9eff2}
+.day-choices button:focus-visible {outline-offset: -3px}
