@@ -180,7 +180,7 @@ export default function DailyRouteMap({
     if (!box.current) return;
     const m = L.map(box.current, {
       zoomControl: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false,
-      dragging: !window.matchMedia('(pointer: coarse)').matches, touchZoom: true, maxZoom: 19,
+      dragging: true, touchZoom: true, maxZoom: 19,
       zoomSnap: .25, fadeAnimation: false
     });
     map.current = m;

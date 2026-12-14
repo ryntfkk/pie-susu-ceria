@@ -28,10 +28,8 @@
   background: transparent;
   font-family: inherit;
 }
-@media (pointer: coarse) {
-  /* One finger scrolls the page. Leaflet handles two-finger gestures. */
-  .daily-route-map .day-canvas.leaflet-container {touch-action: pan-y}
-}
+/* Leaflet owns drag and pinch only inside the map. The surrounding page still scrolls. */
+.daily-route-map .day-canvas.leaflet-container {touch-action: none}
 .day-canvas .leaflet-tile-pane {opacity: .78}
 .day-canvas .leaflet-bottom.leaflet-right {max-width: 100%}
 .day-canvas .leaflet-control-attribution {
