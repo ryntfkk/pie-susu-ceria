@@ -5,6 +5,11 @@ const uuid=value=>typeof value==='string'&&/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f
 const valid=([lng,lat])=>Number.isFinite(lat)&&Math.abs(lat)<=90&&Number.isFinite(lng)&&Math.abs(lng)<=180;
 const same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
 
+function jakartaWeekday(now){
+ const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(now);
+ return new Date(date+'T12:00:00Z').getUTCDay()||7;
+}
+
 function routingConfig(env){
  const key=env.ORS_API_KEY?.trim();
  if(key)return {provider:'ors',key};
@@ -94,7 +99,7 @@ export function makeHandler(fetcher=fetch,env=process.env,now=()=>new Date()){
   res.setHeader('Vary','Authorization');
   const fail=(status,code,error)=>res.status(status).json({code,error});
   const unauth=()=>fail(401,'unauth','Silakan masuk kembali.');
-  const stale=()=>fail(409,'stale','Rute hari ini berubah. Muat ulang data.');
+  const stale=()=>fail(409,'stale','Rute berubah. Muat ulang data.');
   const unavailable=()=>fail(503,'unavailable','Jalur jalan belum tersedia.');
   if(req.method!=='POST'){
    res.setHeader('Allow','POST');
@@ -102,7 +107,9 @@ export function makeHandler(fetcher=fetch,env=process.env,now=()=>new Date()){
   }
   const token=req.headers?.authorization?.match(/^Bearer (\S+)$/i)?.[1];
   if(!token)return unauth();
-  const {routeId,version,storeIds}=req.body||{};
+  const {routeId,version,storeIds,weekly}=req.body||{};
+  if(weekly!==undefined&&(!uuid(weekly?.actorId)||!Number.isInteger(weekly.weekday)||weekly.weekday<1||weekly.weekday>7))
+   return fail(400,'invalid','Salesman atau hari rute tidak valid.');
   if(!uuid(routeId)||!Number.isSafeInteger(version)||version<0||!Array.isArray(storeIds)||
      storeIds.length<2||storeIds.length>MAX_STOPS||!storeIds.every(uuid)||new Set(storeIds).size!==storeIds.length)
    return fail(400,'invalid','Data rute tidak valid.');
@@ -121,20 +128,29 @@ export function makeHandler(fetcher=fetch,env=process.env,now=()=>new Date()){
    const {data:{user},error:authError}=await db.auth.getUser(token);
    if(authError)return [400,401,403].includes(authError.status)?unauth():unavailable();
    if(!user)return unauth();
-   const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(now());
-   const weekday=new Date(date+'T12:00:00Z').getUTCDay();
-   if(!weekday)return stale();
+   const actorId=weekly?.actorId??user.id;
+   const other=actorId!==user.id;
+   const weekday=weekly?.weekday??jakartaWeekday(now());
 
-   // One snapshot, with the salesman's JWT. RLS on weekly_stops and stores
-   // checks private.can_store, so revoked assignments cannot be routed.
-   const {data:profile,error}=await db.from('profiles')
-    .select('role,active,weekly_routes(id,actor_id,weekday,version,weekly_stops(store_id,position,stores(active,latitude,longitude)))')
-    .eq('id',user.id).eq('weekly_routes.id',routeId).eq('weekly_routes.weekday',weekday).maybeSingle();
+   // Use a single RLS-scoped snapshot. Owners see every store, so only when
+   // viewing someone else's route do we need the target's assignments as well.
+   const assignments=other?',store_assignments(salesman_id)':'';
+   const query=db.from('profiles')
+    .select(`id,role,active,weekly_routes(id,actor_id,weekday,version,weekly_stops(store_id,position,stores(active,latitude,longitude${assignments})))`)
+    .eq('weekly_routes.id',routeId).eq('weekly_routes.weekday',weekday);
+   if(other){
+    query.in('id',[user.id,actorId]).eq('weekly_routes.weekly_stops.stores.store_assignments.salesman_id',actorId);
+   }else query.eq('id',user.id);
+   const {data:profiles,error}=await query;
    if(error)return error.code==='PGRST301'?unauth():unavailable();
-   if(!profile?.active||profile.role!=='salesman')return fail(403,'forbidden','Hanya untuk salesman aktif.');
-   const route=profile.weekly_routes[0];
-   if(!route||route.id!==routeId||route.actor_id!==user.id||route.weekday!==weekday||route.version!==version)return stale();
-   const stops=route.weekly_stops.filter(s=>s.stores?.active).sort((a,b)=>a.position-b.position);
+   const caller=profiles.find(p=>p.id===user.id);
+   const actor=profiles.find(p=>p.id===actorId);
+   if(!caller?.active||(other&&caller.role!=='owner')||!actor?.active||actor.role!=='salesman')
+    return fail(403,'forbidden','Akses rute tidak tersedia.');
+   const route=actor.weekly_routes[0];
+   if(!route||route.id!==routeId||route.actor_id!==actorId||route.weekday!==weekday||route.version!==version)return stale();
+   const stops=route.weekly_stops.filter(s=>s.stores?.active&&
+    (!other||s.stores.store_assignments?.some(a=>a.salesman_id===actorId))).sort((a,b)=>a.position-b.position);
    if(stops.length!==storeIds.length||stops.some((s,i)=>s.store_id!==storeIds[i]))return stale();
    const legs=await fetchLegs(request,config,stops);
    return res.status(200).json({legs,provider:config.provider});

@@ -13,7 +13,8 @@ function ors(coordinates:number[][]){
 }
 function setup(stops=[stop(1),stop(2)]){
  const route={id:routeId,actor_id:uid,weekday:1,version:3,weekly_stops:stops};
- const profile={role:'salesman',active:true,weekly_routes:[route]};
+ const profile={id:uid,role:'salesman',active:true,weekly_routes:[route]};
+ const profiles=[profile];
  const body={routeId,version:3,storeIds:stops.filter(s=>s.stores.active).map(s=>s.store_id)};
  const req={method:'POST',headers:{authorization:'Bearer user-jwt'},body};
  const res={code:0,body:null as any,setHeader:vi.fn(),status(n:number){this.code=n;return this},json(v:any){this.body=v;return this}};
@@ -22,15 +23,102 @@ function setup(stops=[stop(1),stop(2)]){
   const url=new URL(input);
   if(url.host!=='db.example')return provider(String(input),options);
   if(url.pathname==='/auth/v1/user')return Response.json({id:uid});
-  if(url.pathname==='/rest/v1/profiles')return Response.json([profile]);
+  if(url.pathname==='/rest/v1/profiles')return Response.json(profiles);
   throw Error('unexpected request');
  });
  async function run(config:Record<string,string>=env,now=monday){
   await makeHandler(request,config,now)(req,res);
   return res;
  }
- return {req,body,res,profile,route,request,provider,run};
+ return {req,body,res,profile,profiles,route,request,provider,run};
 }
+
+function ownerSetup(){
+ const ctx=setup();
+ const actorId=id(777);
+ const stops=[1,2].map(n=>{
+  const item=stop(n);
+  return {...item,stores:{...item.stores,store_assignments:[{salesman_id:actorId}]}};
+ });
+ const actor={...ctx.profile,id:actorId};
+ ctx.profiles.unshift(actor);
+ ctx.profile.role='owner';
+ ctx.profile.weekly_routes=[];
+ Object.assign(ctx.route,{actor_id:actorId,weekday:7,weekly_stops:stops});
+ Object.assign(ctx.body,{weekly:{actorId,weekday:7}});
+ return {...ctx,actor,actorId,stops};
+}
+
+it('uses Sunday 7 for Jakarta from midnight until the next Monday',async()=>{
+ for(const [timestamp,expected] of [['2026-12-12T16:59:59Z',409],['2026-12-12T17:00:00Z',200],
+  ['2026-12-13T16:59:59Z',200],['2026-12-13T17:00:00Z',409]] as const){
+  const {route,provider,run}=setup();
+  route.weekday=7;
+  expect((await run(env,()=>new Date(timestamp))).code).toBe(expected);
+  expect(provider).toHaveBeenCalledTimes(expected===200?1:0);
+ }
+});
+
+it('routes other weekdays only for saved routes, never draft stops or a mismatched order',async()=>{
+ const {body,route,provider,run,request}=setup();
+ route.weekday=7;
+ Object.assign(body,{weekly:{actorId:uid,weekday:7}});
+ expect((await run()).code).toBe(200);
+ expect(new URL(request.mock.calls[1][0]).searchParams.get('weekly_routes.weekday')).toBe('eq.7');
+ for(const change of [{version:4},{storeIds:[id(2),id(1)]},{storeIds:[id(1),id(3)]},{weekly:{actorId:uid,weekday:1}}]){
+  const draft=setup();
+  draft.route.weekday=7;
+  Object.assign(draft.body,{weekly:{actorId:uid,weekday:7}},change);
+  expect((await draft.run()).code).toBe(409);
+  expect(draft.provider).not.toHaveBeenCalled();
+ }
+ expect(provider).toHaveBeenCalledTimes(1);
+});
+
+it('checks the caller and active target assignment under the owner JWT in one query',async()=>{
+ const {actorId,run,request,provider}=ownerSetup();
+ expect((await run()).code).toBe(200);
+ expect(request).toHaveBeenCalledTimes(3); // auth, snapshot, directions
+ const [url,options]=request.mock.calls[1];
+ const query=new URL(url).searchParams;
+ expect(new Headers(options.headers).get('authorization')).toBe('Bearer user-jwt');
+ expect(query.get('id')).toBe('in.('+uid+','+actorId+')');
+ expect(query.get('weekly_routes.weekday')).toBe('eq.7');
+ expect(query.get('weekly_routes.weekly_stops.stores.store_assignments.salesman_id')).toBe('eq.'+actorId);
+ expect(query.get('select')).toContain('store_assignments(salesman_id)');
+ expect(provider).toHaveBeenCalledTimes(1);
+});
+
+it('denies cross-salesman access, disabled profiles, stale routes and unrelated assignments',async()=>{
+ type Fixture=ReturnType<typeof ownerSetup>;
+ const cases:[number,(ctx:Fixture)=>void][]=[
+  [403,c=>{c.profile.role='salesman'}],
+  [403,c=>{c.profile.active=false}],
+  [403,c=>{c.actor.active=false}],
+  [403,c=>{c.actor.role='owner'}],
+  [403,c=>{c.profiles.pop()}],
+  [403,c=>{c.profiles.shift()}],
+  [409,c=>{c.route.actor_id=uid}],
+  [409,c=>{c.stops[0].stores.store_assignments=[]}],
+  [409,c=>{c.stops[0].stores.store_assignments=[{salesman_id:uid}]}],
+  [409,c=>{c.stops[0].stores.active=false}],
+ ];
+ for(const [status,modify] of cases){
+  const ctx=ownerSetup();
+  modify(ctx);
+  expect((await ctx.run()).code).toBe(status);
+  expect(ctx.provider).not.toHaveBeenCalled();
+ }
+});
+
+it('rejects malformed weekly parameters before calling Supabase',async()=>{
+ for(const weekly of [null,false,{},[],{actorId:'bad',weekday:1},...[0,8,1.5,'1',null].map(weekday=>({actorId:uid,weekday}))]){
+  const {body,request,run}=setup();
+  Object.assign(body,{weekly});
+  expect((await run()).code).toBe(400);
+  expect(request).not.toHaveBeenCalled();
+ }
+});
 
 it('uses the sales JWT for RLS and only passes ordered active database coordinates to ORS',async()=>{
  const {body,request,provider,run}=setup([stop(3),stop(2,107,-6,false),stop(1),stop(4)]);

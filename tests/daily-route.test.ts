@@ -23,9 +23,13 @@ it.each([0,1,10,40,51])('numbers all %i stops in manual order without mutating t
  expect(data).toEqual(before);
 });
 
-it('has no route on Sunday or on an unscheduled weekday',()=>{
+it('uses Sunday as day 7 and keeps unscheduled days empty',()=>{
  const data=schedule(2);
- expect(dailyRoute(data,'a','2026-12-13')).toMatchObject({weekday:0,route:undefined,entries:[],nextId:null});
+ expect(dailyRoute(data,'a','2026-12-13')).toMatchObject({weekday:7,route:undefined,entries:[],nextId:null});
+ data.weekly_routes[0].weekday=7;
+ const sunday=dailyRoute(data,'a','2026-12-13');
+ expect(sunday.entries.map(e=>e.store.id)).toEqual(['s0','s1']);
+ expect(sunday.weekday).toBe(7);
  expect(dailyRoute(data,'a','2026-12-08')).toMatchObject({weekday:2,route:undefined,entries:[],nextId:null});
 });
 
@@ -105,4 +109,34 @@ it('links the latest personal receipt on the business date, even with unordered 
  expect(result.visits.get('s0')?.id).toBe('additional');
  expect(result.completed.size).toBe(1);
  expect(result.nextId).toBe('s1');
+});
+
+it('skips only the salesperson’s stores for this day and never counts a skip as a sale',()=>{
+ const data=schedule(3);
+ const initial=dailyRoute(data,'a',monday);
+ const skipped={id:'sk',business_date:monday,actor_id:'a',store_id:'s0',reason:'Toko tutup'};
+ data.route_skips=[skipped,{...skipped,id:'other',store_id:'s1',actor_id:'b'},
+   {...skipped,id:'old',store_id:'s2',business_date:'2026-11-30'},
+   {...skipped,id:'revoked',store_id:'s9'}];
+ const result=dailyRoute(data,'a',monday);
+ expect(result.signature).toBe(initial.signature);
+ expect(result.nextId).toBe('s1');
+ expect(result.skipped).toEqual(new Set(['s0']));
+ expect(result.skips.get('s0')?.reason).toBe('Toko tutup');
+ expect(result.completed.size).toBe(0);
+ expect(result.entries.map(e=>e.number)).toEqual([1,2,3]);
+ expect(dailyRoute(data,'a','2026-12-14').nextId).toBe('s0');
+ data.route_skips=[];
+ expect(dailyRoute(data,'a',monday).nextId).toBe('s0');
+});
+
+it('a later visit supersedes a skip without double-counting or blocking the end of the day',()=>{
+ const data=schedule(2);
+ data.route_skips=data.stores.map(s=>({id:s.id,business_date:monday,actor_id:'a',store_id:s.id,reason:'Toko tutup'}));
+ expect(dailyRoute(data,'a',monday).nextId).toBeNull();
+ data.visits=[{id:'v1',store_id:'s1',actor_id:'a',created_at:'2026-12-07T07:22:00Z'}];
+ const result=dailyRoute(data,'a',monday);
+ expect(result.skipped).toEqual(new Set(['s0']));
+ expect(result.completed).toEqual(new Set(['s1']));
+ expect(result.nextId).toBeNull();
 });

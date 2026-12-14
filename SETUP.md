@@ -84,7 +84,7 @@ Database password yang pernah dibagikan di chat sebaiknya diganti lewat Dashboar
 3. Untuk tombol Tambah salesman, Vercel → project → Settings → Environment Variables: tambahkan `SUPABASE_SERVICE_ROLE_KEY` dengan secret key server atau legacy `service_role` dari project Supabase yang sama. Nama variabel tetap `SUPABASE_SERVICE_ROLE_KEY`, termasuk jika nilainya berupa `sb_secret_...`. Jangan gunakan awalan VITE untuk secret ini. Tambahkan `SUPABASE_URL=https://pyszybkljoztyjrhrxlb.supabase.co` (opsional jika VITE_SUPABASE_URL sudah tersedia di server).
 4. Aktifkan secret hanya pada environment Production yang memakai database ini; Preview harus memakai project/secret pengujian sendiri. Redeploy sesudah mengubah environment.
 5. Owner → Pengaturan → Tambah salesman → nama, email, password awal. Endpoint memeriksa owner aktif dan selalu membuat role salesman. Form tidak menyimpan password ke database aplikasi atau audit. Berikan kredensial kepada salesman secara pribadi.
-6. Owner menugaskan toko; salesman mengatur rute Senin–Sabtu. Owner dapat memilih salesman dan hari untuk memeriksa atau memperbarui rutenya.
+6. Owner menugaskan toko; salesman mengatur rute Senin–Minggu. Owner dapat memilih salesman dan hari untuk memeriksa atau memperbarui rutenya.
 7. Pada detail toko, isi Target stok tiap produk. Nilai 0 berarti produk tidak dititipkan; target yang belum diisi ditandai sebagai data belum lengkap.
 8. Stok & produksi → pilih salesman + hari → periksa kebutuhan → kirim stok sesuai jumlah nyata. Pengiriman kurang tetap boleh. Gudang langsung berkurang, barang masuk transit, kemudian stok salesman bertambah setelah konfirmasi penerimaan.
 9. Salesman konfirmasi barang diterima, catat stok awal bekerja, lalu catat sisa fisik saat selesai. Owner melihat laporan pada filter salesman yang sama. Selisih fisik memerlukan catatan dan tidak mengubah stok otomatis. Produk bisa ditambah melalui Tambah produk; stok gudang melalui Catat produksi (batch baru) atau Tambah stok gudang (batch yang sudah ada).
@@ -109,7 +109,7 @@ Peta menggunakan Leaflet 1.9.4 dan tile OpenStreetMap dengan attribution terliha
 
 Owner → Pengaturan → Kelola data usaha: edit nama/harga/status produk, nama/status akun, status toko, hapus master toko/produk yang belum dipakai, dan koreksi stok beralasan. Detail toko → Edit foto/lokasi untuk mengubah nama, alamat, PIC, catatan, koordinat dan foto. Penghapusan master dengan histori ditolak; gunakan nonaktif. Harga baru tidak menimpa harga lot titipan lama. Koreksi uang/nota kredit/reversal transaksi final belum tersedia; jangan menghapus jurnal langsung. Akun Authentication tidak dihapus dari menu ini, hanya dinonaktifkan aksesnya.
 
-Halaman salesman kini Hari ini / Toko saya / Stok saya / Rute mingguan / Tagihan & setoran. Tidak ada demo dari halaman login. Refresh token dengan identitas sama mempertahankan profil; pindah akun/logout membuang data dan layar terpilih. Akses tanpa profil aktif berhenti di layar verifikasi, tidak memakai role salesman sebagai default. Refresh saat kembali ke tab memuat ulang izin; database tetap memeriksa akses pada setiap operasi.
+Halaman salesman kini Hari ini / Toko saya / Barang & Uang / Rute mingguan. Tidak ada demo dari halaman login. Refresh token dengan identitas sama mempertahankan profil; pindah akun/logout membuang data dan layar terpilih. Akses tanpa profil aktif berhenti di layar verifikasi, tidak memakai role salesman sebagai default. Refresh saat kembali ke tab memuat ulang izin; database tetap memeriksa akses pada setiap operasi.
 
 ## Pembaruan form toko di HP
 
@@ -140,7 +140,7 @@ Foto tidak lagi menghalangi penghapusan toko yang belum memiliki riwayat/rute/st
 Jalankan `supabase/migrations/202611290009_stock_workflow.sql` sekali setelah migrasi 008, lalu muat ulang aplikasi. Sebelum migrasi 009 tersedia, aplikasi menampilkan petunjuk aktivasi dan belum membuka serah-terima baru.
 
 1. Owner → **Stok & serah terima**: pilih salesman dan rute hari, periksa perkiraan kebutuhan, lalu kirim jumlah nyata. Gudang berkurang dan barang berstatus menunggu diterima. Jika salah kirim/jumlah belum disepakati, owner membatalkan pengiriman yang belum diterima dan membuat ulang dengan jumlah benar.
-2. Salesman → **Barang saya**: periksa barang terhadap daftar pengiriman. **Terima & mulai kerja** hanya setelah jumlah sesuai. Penerimaan pertama menjadi stok awal otomatis; tambahan penerimaan selama bekerja tercatat terpisah. Mulai tanpa pengiriman tersedia untuk kunjungan penagihan atau saldo bawaan lama.
+2. Di **Barang & Uang**, salesman memeriksa barang terhadap daftar pengiriman. **Terima & mulai kerja** hanya setelah jumlah sesuai. Penerimaan pertama menjadi stok awal otomatis; tambahan penerimaan selama bekerja tercatat terpisah. Mulai tanpa pengiriman tersedia untuk kunjungan penagihan atau saldo bawaan lama.
 3. Pada kunjungan: hitung stok toko sebelum menambah titipan; catat retur baik/rusak, tambahan titipan, dan pembayaran. Retur tetap menjadi barang yang dibawa salesman. Stok dari pengiriman baru tidak dihitung penjualan ketika dititipkan.
 4. **Buat laporan pulang**: hitung sisa bawaan, retur baik toko, dan retur rusak. Jumlah fisik mencakup barang rusak; kolom rusak hanya bagian dari jumlah fisik, bukan tambahan. Catat alasan bila berbeda dari buku. Setelah laporan dikirim, kunjungan baru menunggu owner menyelesaikan penerimaan.
 5. Owner memeriksa jumlah yang benar-benar diterima dan jumlah sisa bawaan yang masih layak dikembalikan ke gudang. Retur baik masuk pemeriksaan. Barang yang sudah dinyatakan rusak masuk lokasi afkir terpisah dan tidak dapat dipulihkan menjadi stok jual. Selisih terhadap buku atau pernyataan salesman wajib diberi alasan dan dicatat sebagai koreksi terpisah, tidak sebagai penjualan. Jumlah rusak/tidak layak tidak otomatis kembali ke stok jual.
@@ -156,7 +156,7 @@ Temuan barang pada lot yang saldonya nol dapat dimasukkan lewat **Ada barang lai
 
 Tidak ada migrasi SQL tambahan setelah 009. Muat ulang web untuk memakai halaman baru. Owner membuka Toko retail sebagai tabel, lalu memakai Detail/Edit/Hapus pada baris toko. Stok ideal toko di detail adalah rencana kiriman per produk, bukan transaksi titipan; ideal 30 dan sisa layak 10 menghasilkan perkiraan tambahan 20.
 
-Sales membuka Barang saya: terima kiriman jika ada, lalu Buat laporan pulang saat selesai bekerja. Isi jumlah fisik dan bagian yang rusak per jenis barang, tekan Periksa hitungan, kemudian Kirim laporan pulang. Angka fisik tidak disalin otomatis dari catatan. Riwayat selesai berada di tab Riwayat. Setoran uang tetap melalui menu setoran.
+Sales membuka **Barang & Uang** untuk menerima kiriman. Saat selesai bekerja, tekan **Lapor pulang**, hitung sisa barang dan retur, lalu cocokkan uang yang diserahkan. Tekan **Periksa hitungan** kemudian **Kirim laporan barang & uang**. Angka fisik perlu diisi sendiri. Tab **Riwayat** memuat laporan dan setoran.
 
 ## Penghapusan sistem kedaluwarsa (010)
 
@@ -237,7 +237,7 @@ Optimasi kecepatan: cetak Bluetooth sekarang memakai **Teks cepat** secara defau
 
 ## Peta rute salesman
 
-Buka **Hari ini** pada akun salesman. Ketuk **Atur rute** untuk menyusun toko pada hari kerja yang dipilih. Tombol ini membuka hari berjalan pada Senin sampai Sabtu, dan Senin jika dibuka hari Minggu. Nomor pada peta mengikuti urutan yang disimpan. Progres memakai kunjungan salesman tersebut pada tanggal WIB hari ini, termasuk titipan pertama. Peta tidak memerlukan migrasi SQL.
+Buka **Hari ini** pada akun salesman. Ketuk **Atur rute** untuk menyusun toko pada hari kerja yang dipilih. Tombol ini membuka hari berjalan menurut WIB, termasuk Minggu. Nomor pada peta mengikuti urutan yang disimpan. Progres memakai kunjungan salesman tersebut pada tanggal WIB hari ini, termasuk titipan pertama. Dukungan hari Minggu dan toko yang dilewati memerlukan pembaruan 013–015 di bawah.
 
 - Pilih pin untuk memeriksa toko dan memulai transaksi setelah mulai kerja. Jika beberapa pin bertumpuk, pilih nama toko dari daftar yang muncul.
 - Ketuk **Daftar** untuk mencari toko atau memilih toko yang belum memiliki koordinat. Toko tanpa koordinat memutus garis di kedua sisinya.
@@ -253,3 +253,11 @@ Buka **Hari ini** pada akun salesman. Ketuk **Atur rute** untuk menyusun toko pa
 Jika sudah punya layanan OSRM sendiri, isi `ROUTE_OSRM_URL` dengan alamat dasar HTTPS tanpa `/route/v1` dan kosongkan `ORS_API_KEY`. Jika keduanya kosong, peta memakai garis putus-putus. Jangan gunakan server demo publik untuk data toko.
 
 Fungsi `/api/daily-directions` memeriksa sesi Supabase, peran, kepemilikan rute, penugasan toko, hari, versi, dan urutan dengan akses akun yang sedang aktif. Fungsi mengambil koordinat dari database. Hanya koordinat toko yang diperlukan untuk menghitung jalur yang dikirim ke penyedia rute. Satu permintaan menerima hingga 200 toko dan dibagi menjadi maksimal 8 kelompok dengan maksimal 50 titik per kelompok. Hasil disimpan sementara di memori tab dan digunakan kembali selama rute yang sama masih aktif.
+
+## Pembaruan 013–015 untuk rute dan laporan pulang
+
+Proyek yang sudah memakai migrasi 012 dapat menjalankan **[Ceria_013-015.sql](supabase/updates/Ceria_013-015.sql)** di SQL Editor satu kali. Pilih seluruh isinya dan tekan Run. Jika berhasil, hasil kueri terakhir menampilkan `Ceria 013-015 berhasil` dan batas hari 1–7. Muat ulang aplikasi. Instalasi dari awal cukup memakai migrasi di `supabase/migrations` secara berurutan.
+
+- Rute mingguan memakai Senin sampai Minggu. Template lama tetap ada dan hari Minggu dimulai kosong. Setelah toko ditambahkan, pilih **Simpan urutan Minggu**. Nomor yang diketuk pada daftar mengarahkan peta ke toko tersebut. Saat urutan diedit, garis putus-putus menunjukkan pratinjau. Jalur jalan untuk rute tersimpan dipakai ulang hingga 30 menit di tab yang sama.
+- Saat bekerja, pilih toko di **Hari ini** pada peta atau daftar. Pilih **Lewati toko**, periksa alasan lalu konfirmasi. Pin kuning berlaku hanya untuk sales dan tanggal WIB tersebut. Dari **Dilewati** pilih toko untuk mengembalikan ke rute atau langsung mencatat transaksi jika toko sudah buka. **Transaksi kunjungan** owner menampilkan daftar terpisah untuk toko yang masih dilewati hari ini.
+- **Barang & Uang** menggabungkan stok bawaan, retur, piutang, dan kas. Ketuk **Lapor pulang** untuk melaporkan barang dan uang bersama. Sebelum owner menerima, saldo belum berkurang. Jika jumlah disetor kurang dari tagihan kas, termasuk nol, isi alasan. Sisa tetap menjadi tanggungan. Setoran terpisah hanya untuk kas tersisa saat tidak ada pekerjaan aktif atau laporan tertunda.

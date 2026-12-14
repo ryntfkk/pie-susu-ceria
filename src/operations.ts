@@ -1,6 +1,7 @@
 import type {Data} from './lib';
-export const days=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+export const days=['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
 export const businessDate=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(new Date());
+export const businessWeekday=(date=businessDate())=>new Date(date+'T12:00:00Z').getUTCDay()||7;
 export function requirements(data:Data,actor:string,weekday:number){
  const route=data.weekly_routes?.find(r=>r.actor_id===actor&&r.weekday===weekday);
  const assigned=new Set(data.store_assignments.filter(a=>a.salesman_id===actor).map(a=>a.store_id));

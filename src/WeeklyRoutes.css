@@ -1,0 +1,52 @@
+.weekly-planner,.week-editor,.week-anchor{min-width:0}
+.weekly-planner .page-title{align-items:center;gap:8px;margin-bottom:10px}
+.weekly-planner h1{margin:0}
+.weekly-planner .page-title select{flex:0 1 245px;min-width:140px}
+.weekly-planner .day-tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:0;gap:5px}
+.weekly-planner .day-tabs button{display:block;min-width:0;padding:4px 0;min-height:40px;line-height:1.15}
+.week-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;min-height:32px}
+.week-heading h2{display:flex;align-items:center;gap:9px;margin:0;font-size:15px}
+.week-heading h2 small{font:500 12px/1.4 'DM Sans',sans-serif;background:#f3f4f6;border-radius:6px;padding:3px 7px;letter-spacing:0;color:#525968}
+.week-heading button.text-button{padding:4px 0 4px 8px;min-height:38px;font-size:12px}
+.week-heading button svg{height:15px;width:15px}
+.week-layout{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:9px}
+.week-anchor{scroll-margin:65px 0 85px}
+.week-preview .day-map-placeholder{height:clamp(210px,29svh,265px)}
+.week-selected{padding:9px 0 4px;border:0;width:100%;gap:9px;text-align:left}
+.week-selected>b,.weekly-stop .week-focus span{display:grid;place-items:center;flex-shrink:0;border-radius:50%;min-width:25px;height:25px;font-size:12px;color:#852b44;background:#f9edf1}
+.week-selected>b,.weekly-stop.is-selected .week-focus span{background:var(--brand);color:#fff}
+.week-selected>span{flex:1;min-width:0}
+.week-selected strong,.week-selected small{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.week-selected small{margin:2px 0 0;font-weight:400}
+.week-note{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin:6px 0 0;font-size:11px;color:#586473}
+.week-note .text-button{padding:3px 0;min-height:34px;font-size:12px}
+.weekly-planner .week-editor select{margin:0 0 4px}
+.weekly-planner .week-hint{font-size:13px;padding:12px 2px;margin:0}
+.weekly-planner .weekly-stop{display:grid;grid-template-columns:32px 33px minmax(0,1fr) repeat(3,36px);gap:3px;padding:4px 0;flex-wrap:nowrap}
+.weekly-planner .weekly-stop>button{min-width:0;min-height:40px;margin:0;padding:4px;border:0;background:none;border-radius:7px;line-height:1.25}
+.weekly-planner .weekly-stop.is-selected,.weekly-planner .weekly-stop>button:hover{background:#fdf4f7}
+.weekly-planner .weekly-stop .drag-handle{color:#697481;cursor:grab}
+.weekly-planner .weekly-stop .route-store-link{flex-direction:column;align-items:flex-start;justify-content:center;gap:3px}
+.weekly-planner .weekly-stop small{font-size:11px;font-weight:400;color:#965510}
+.weekly-planner .weekly-stop button:last-child{color:#8a4653}
+.weekly-planner .weekly-stop .week-focus{padding:0}
+.weekly-planner .week-save{background:white;position:sticky;z-index:4;bottom:0;padding:7px 0;border-top:1px solid var(--line)}
+.week-save>button.primary{width:100%;min-height:42px}
+@media(min-width:1024px){
+ .week-layout.with-map{grid-template-columns:minmax(0,1.08fr) minmax(325px,1fr);gap:18px}
+ .week-anchor{position:sticky;top:65px}
+ .weekly-planner .daily-route-map.is-weekly,.week-preview .day-map-placeholder{height:clamp(295px,45vh,480px)}
+}
+@media(max-width:760px){
+ .weekly-planner .day-tabs button{font-size:12px}
+ .weekly-planner .day-tabs button span{display:none}
+ .weekly-planner .day-tabs{gap:4px;margin-bottom:8px}
+ .weekly-planner .page-title h1{font-size:19px}
+ .weekly-planner .page-title select{flex:1;max-width:55%}
+ .sales-app .week-save{bottom:calc(60px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:360px){
+ .weekly-planner .weekly-stop{grid-template-columns:27px 29px minmax(0,1fr) repeat(3,31px);gap:2px}
+ .weekly-planner .day-tabs{gap:3px}
+ .weekly-planner .day-tabs button{font-size:11px}
+}

@@ -8,7 +8,18 @@
   border-radius: 10px;
   background: #edf0eb;
   --visited: #147350;
+  --skipped: #ffcd65;
+  --skipped-ink: #633900;
   --pin-shadow: 0 2px 6px #38132440;
+}
+.daily-route-map.is-weekly {
+  height: 240px;
+  height: clamp(210px, 29svh, 265px);
+}
+.daily-route-map.is-weekly .day-pin.is-selected > span {
+  background: var(--brand);
+  color: white;
+  border-color: white;
 }
 .daily-route-map .day-canvas {
   position: absolute;
@@ -57,7 +68,10 @@
 .day-pin.is-done > span, .day-pin.is-done > span > small {background: var(--visited)}
 .day-pin.is-selected > span {box-shadow: 0 0 0 6px #922e4240, var(--pin-shadow)}
 .day-pin.is-selected.is-done > span {box-shadow: 0 0 0 6px #14735040, var(--pin-shadow)}
+.day-pin.is-skipped > span {border-color: #fff; background: var(--skipped); color: var(--skipped-ink)}
+.day-pin.is-selected.is-skipped > span {box-shadow: 0 0 0 6px #d38a004d, var(--pin-shadow)}
 .day-pin.is-done:not(.is-group) > span::before,
+.day-pin.is-skipped:not(.is-group) > span::before,
 .day-pin > span > small {
   position: absolute;
   display: grid;
@@ -79,6 +93,12 @@
   content: '';
   background: var(--visited);
   padding: 0;
+}
+.day-pin.has-skipped > span > small {background: var(--skipped); color: var(--skipped-ink)}
+.day-pin.is-skipped:not(.is-group) > span::before {
+  content: '';
+  padding: 0;
+  background: linear-gradient(white, white) center / 7px 2px no-repeat var(--skipped-ink);
 }
 .day-pin.is-done:not(.is-group) > span::after {
   content: '';
@@ -177,6 +197,8 @@
   border-radius: 50%;
 }
 .day-choices section button b.is-done {background: var(--visited)}
+.day-choices section button b.is-skipped {background: var(--skipped); color: var(--skipped-ink)}
+.day-choices section button small.is-skipped {color: var(--skipped-ink)}
 .day-choices section button svg {color: var(--visited)}
 .day-choices section button span {flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
 .day-choices section button small {color: var(--brand); font-weight: 700}

@@ -34,10 +34,6 @@
 .sales-breakdown>summary small{display:inline;font-weight:400}
 .sales-breakdown>div{padding-left:16px}
 .sales-zero{color:var(--muted)}
-.sales-cash-link{width:100%;display:flex;justify-content:space-between!important;align-items:center;padding:10px 12px!important;text-align:left;margin:0 0 10px;background:white}
-.sales-cash-link>span:first-child{color:var(--muted);font-weight:400}
-.sales-cash-link b{display:block;color:#242b35;font-size:16px}
-.sales-cash-link>span:last-child{display:flex;align-items:center;color:var(--brand);gap:2px}
 .sales-history{border-bottom:1px solid var(--line)}
 .sales-history:last-child{border-bottom:0}
 .sales-history>summary{padding:11px 0;cursor:pointer;font-weight:600;min-height:44px}
@@ -85,3 +81,24 @@
 .sales-review-group>.sales-line{padding:8px 0}
 .sales-submit-note{padding:0 2px}
 @media(max-width:480px){.sales-stock{max-width:none}.sales-box{padding:10px}.sales-stock .sales-line{gap:8px}.sales-history>summary .badge{font-size:11px}.sales-heading>small{font-size:12px}.sales-closing>form>.field{margin-top:12px}}
+
+.sales-work-actions{display:grid;grid-template-columns:1fr 1.3fr;gap:8px}
+.sales-work-actions button,.sales-money button{font-size:13px;min-height:40px}
+.sales-work-actions button{padding-inline:5px}
+.sales-stock .sales-money .sales-line{padding:8px 0}
+.sales-stock .sales-money>.sales-line:first-child{padding:0 0 7px;border:0}
+.sales-money>.sales-line:first-child strong{font-size:16px;letter-spacing:-.15px;font-variant-numeric:tabular-nums}
+.sales-money .sales-line>div,.sales-money .sales-debt-store{overflow-wrap:anywhere;min-width:0}
+.sales-money .sales-line>button:not(.sales-debt-store){flex-shrink:0}
+.sales-money .sales-line>.sales-debt-store{border:0;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:0;flex:1;min-height:42px}
+.sales-debt-store b{color:var(--brand)}
+.sales-money small{display:block;font-weight:400}
+.sales-stock .sales-money p{font-size:12px;margin:0 0 8px}
+.sales-money .sales-pending-cash{color:#885714}
+.sales-money .sales-deposit{width:100%;margin:2px 0 9px;color:var(--brand)}
+.sales-money>.sales-breakdown,.sales-money>.sales-zero{border-top:1px solid var(--line)}
+.sales-money>.sales-breakdown>summary{padding:5px 0 0;min-height:38px}
+.sales-money>.sales-breakdown>div{padding-left:0}
+.sales-stock .sales-money>.sales-zero{padding-bottom:0}
+.sales-money .sales-history>summary{min-height:40px;padding:9px 0}
+@media(max-width:380px){.sales-work-actions button{font-size:12px}.sales-money>.sales-line:first-child strong{font-size:14px}}

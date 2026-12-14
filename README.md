@@ -52,7 +52,7 @@ Frontend hanya memuat URL dan publishable key. Semua tabel memakai RLS dan direc
 
 ## Pembaruan operasional
 
-- Default rute Senin–Sabtu per salesman, drag handle mendukung sentuh/mouse dan keyboard, tombol naik/turun sebagai alternatif. Owner dapat melihat rute seluruh salesman lewat filter.
+- Default rute Senin–Minggu per salesman, drag handle mendukung sentuh/mouse dan keyboard, tombol naik/turun sebagai alternatif. Owner dapat melihat rute seluruh salesman lewat filter.
 - Target per toko/produk; rekomendasi pengiriman dihitung dari rute hari terpilih, kekurangan setiap toko, stok bawaan, dan transit. Target hilang ditandai; pengiriman kurang tetap diterima.
 - Laporan awal/akhir kerja per lot dengan selisih fisik, arus masuk/keluar selama sesi, dan CSV ringkas.
 - Tambahan stok gudang dengan alasan serta pengiriman/penerimaan tetap memakai jurnal atomik.
@@ -82,7 +82,7 @@ Halaman Toko retail owner memakai tabel dengan pencarian, filter status/salesman
 
 Stok ideal toko adalah patokan perencanaan isi ulang per produk, terpisah dari titipan nyata. Nilai belum diatur berbeda dengan 0; mengubah stok ideal tidak memindahkan barang. Titip stok pertama tetap mencatat perpindahan fisik.
 
-Sales menggunakan menu Barang saya dengan pekerjaan aktif dan riwayat terpisah. Laporan pulang diisi langsung dalam dua langkah: hitung fisik lalu periksa dan kirim. Draft hitungan bertahan saat data disegarkan; perubahan saldo memerlukan pemeriksaan ulang. Pembaruan tampilan ini tidak membutuhkan migrasi setelah 009.
+Sales membuka **Barang & Uang** untuk memeriksa barang, kas, dan piutang. Saat pulang, sales mengisi hitungan fisik dan nilai setoran lalu memeriksa laporan sebelum mengirimnya. Draf hitungan bertahan saat data disegarkan. Perubahan saldo memerlukan pemeriksaan ulang. Untuk instalasi yang sudah menggunakan migrasi 012, jalankan [pembaruan 013–015](supabase/updates/Ceria_013-015.sql) di SQL Editor.
 
 ## Retur usaha Ceria
 

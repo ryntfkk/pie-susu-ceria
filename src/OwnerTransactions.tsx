@@ -2,6 +2,7 @@ import {lazy,Suspense,useMemo,useState} from 'react';
 const RetailOverviewMap=lazy(()=>import('./RetailOverviewMap'));
 import {Download,ChevronRight,Printer} from 'lucide-react';
 import {type Data,csv,rupiah} from './lib';
+import {visitBusinessDate} from './dailyVisits';
 import {businessDate} from './operations';
 import {useBackHandler} from './BackNavigation';
 import {filterVisits,visitLedger,type VisitEntry,type VisitFilter} from './visitLedger';
@@ -23,6 +24,16 @@ function Detail({entry:e,onReceipt}:{entry:VisitEntry;onReceipt:(id:string)=>voi
 }
 export function OwnerTransactions({data,onSettings,onReceipt}:{data:Data;onSettings:()=>void;onReceipt:(id:string)=>void}){
  const entries=useMemo(()=>visitLedger(data),[data]);
+ const day=businessDate();
+ const skips=useMemo(()=>{
+  const today=(data.route_skips||[]).filter(s=>s.business_date===day);
+  if(!today.length)return [];
+  const visited=new Set(data.visits.filter(v=>visitBusinessDate(v.created_at)===day).map(v=>v.actor_id+'|'+v.store_id));
+  const names=new Map(data.stores.map(s=>[s.id,s.name]));
+  const people=new Map(data.profiles.map(p=>[p.id,p.name]));
+  return today.filter(s=>!visited.has(s.actor_id+'|'+s.store_id)).sort((a,b)=>b.created_at.localeCompare(a.created_at))
+    .map(s=>({id:s.id,created_at:s.created_at,reason:s.reason,store:names.get(s.store_id)||'Toko arsip',actor:people.get(s.actor_id)||'Salesman'}));
+ },[data,day]);
  const [filter,setFilter]=useState<VisitFilter>({from:'',to:'',salesman:'',status:'all',search:''}),[page,setPage]=useState(0),[selected,setSelected]=useState<string|null>(null);
  useBackHandler(()=>setSelected(null),!!selected,30);
  const change=(patch:Partial<VisitFilter>)=>{setFilter(f=>({...f,...patch}));setPage(0)};
@@ -38,6 +49,10 @@ export function OwnerTransactions({data,onSettings,onReceipt}:{data:Data;onSetti
   <div className="page-title"><div><h1>Transaksi kunjungan</h1><p>Semua toko dan salesman, termasuk titipan tanpa penjualan.</p></div><button disabled={!rows.length} onClick={()=>csv(exported,'transaksi-kunjungan.csv')}><Download size={16}/>Ekspor CSV</button></div>
   <RetailGoalCard stores={data.stores} onSettings={onSettings}/>
   <Suspense fallback={<p>Memuat peta toko…</p>}><RetailOverviewMap stores={data.stores}/></Suspense>
+  {!!skips.length&&<details className="panel today-skips">
+   <summary>Toko dilewati hari ini ({skips.length})</summary>
+   {skips.map(s=><div key={s.id} className="list-row"><div><b>{s.store}</b><small>{s.actor} · {stamp(s.created_at)} WIB</small></div><span>{s.reason}</span></div>)}
+  </details>}
   <section className="panel transaction-filters" aria-label="Filter transaksi"><label className="transaction-search">Cari toko / salesman<input type="search" placeholder="Nama toko, salesman, atau ID transaksi" value={filter.search} onChange={e=>change({search:e.target.value})}/></label><label>Dari tanggal<input type="date" value={filter.from} onChange={e=>change({from:e.target.value})}/></label><label>Sampai tanggal<input type="date" value={filter.to} onChange={e=>change({to:e.target.value})}/></label><label>Pencatat<select value={filter.salesman} onChange={e=>change({salesman:e.target.value})}><option value="">Semua akun</option>{actors.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><label>Status tagihan saat ini<select value={filter.status} onChange={e=>change({status:e.target.value})}><option value="all">Semua status</option><option value="open">Masih ada piutang</option><option value="paid">Lunas</option><option value="none">Tanpa tagihan</option><option value="unknown">Data tagihan belum tersedia</option></select></label><div className="transaction-period"><button type="button" onClick={()=>change({from:businessDate(),to:businessDate()})}>Hari ini</button><button type="button" onClick={()=>change({from:'',to:'',salesman:'',status:'all',search:''})}>Semua transaksi</button></div>{invalid&&<p role="alert" className="error">Tanggal akhir harus sama atau setelah tanggal awal.</p>}</section>
   <div className="transaction-totals"><div><small>Transaksi</small><b>{rows.length}</b></div><div><small>Penjualan</small><b>{rupiah(sums.sale)}</b></div><div><small>Tunai saat kunjungan</small><b>{rupiah(sums.cash)}</b></div><div><small>Sisa tagihan saat ini</small><b>{sums.unknown?'Belum lengkap':rupiah(sums.debt)}</b>{sums.unknown>0&&<small>{rupiah(sums.debt)} terdata · {sums.unknown} transaksi belum tersedia</small>}</div></div>
   <section className="panel"><div className="table-wrap transaction-table"><table><thead><tr><th>Waktu (WIB)</th><th>Toko / pencatat</th><th>Terjual</th><th>Retur</th><th>Titipan baru</th><th>Penjualan</th><th>Tunai kunjungan</th><th>Tagihan saat ini</th><th/></tr></thead><tbody>{visible.map(e=><tr key={e.visit.id}><td>{stamp(e.visit.created_at)}</td><td><b>{e.store}</b><small>{e.salesman}</small>{e.kind!=='Kunjungan'&&<small>{e.kind}</small>}</td><td>{e.sold??'—'}</td><td>{e.returned}</td><td>{e.delivered}</td><td>{rupiah(e.sale)}</td><td>{e.method==='cash'?rupiah(e.payment):'—'}</td><td><span className={'badge '+(e.status==='paid'?'green':e.outstanding?'red':'')}>{statuses[e.status]}</span>{e.outstanding!==null&&e.outstanding>0&&<small>{rupiah(e.outstanding)}</small>}</td><td><button onClick={()=>open(e.visit.id)} aria-label={'Detail transaksi '+e.store}>Detail</button></td></tr>)}</tbody></table></div>
